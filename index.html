@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroTrip × Trip.com — Умный поиск авиабилетов и сложных маршрутов</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              400: '#60A5FA',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            },
+            emerald: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+            }
+          },
+          boxShadow: {
+            'soft': '0 2px 10px -2px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            'elevated': '0 14px 36px -8px rgba(15, 23, 42, 0.09), 0 4px 12px -4px rgba(15, 23, 42, 0.04)',
+            'glow': '0 8px 24px -4px rgba(37, 99, 235, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --bg-app: #F8FAFC;
+      --bg-surface: #FFFFFF;
+    }
+    html.dark {
+      --bg-app: #0B1120;
+      --bg-surface: #111827;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.35s var(--spring), color 0.35s var(--spring);
+      overflow-x: hidden;
+    }
+
+    button, a, input, select {
+      touch-action: manipulation;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spring-transition {
+      transition: all 0.42s var(--spring);
+    }
+
+    /* Hide scrollbar cleanly on mobile horizontal strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle custom scrollbars */
+    .custom-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    /* Dual-thumb tactile range slider */
+    .dual-range-wrap {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+    .dual-range-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 6px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+    }
+    html.dark .dual-range-track {
+      background: #1E293B;
+    }
+    .dual-range-fill {
+      position: absolute;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #3B82F6, #2563EB);
+      pointer-events: none;
+    }
+    input[type="range"].dual-range-input {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: none;
+      z-index: 10;
+    }
+    input[type="range"].dual-range-input::-webkit-slider-runnable-track {
+      height: 6px;
+      background: transparent;
+    }
+    input[type="range"].dual-range-input::-moz-range-track {
+      height: 6px;
+      background: transparent;
+    }
+    input[type="range"].dual-range-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      cursor: grab;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #2563EB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.42);
+      margin-top: -7px;
+      transition: transform 0.18s var(--spring), box-shadow 0.18s var(--spring);
+    }
+    input[type="range"].dual-range-input::-moz-range-thumb {
+      pointer-events: auto;
+      cursor: grab;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #2563EB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.42);
+      transition: transform 0.18s var(--spring), box-shadow 0.18s var(--spring);
+    }
+    html.dark input[type="range"].dual-range-input::-webkit-slider-thumb {
+      border-color: #0F172A;
+    }
+    html.dark input[type="range"].dual-range-input::-moz-range-thumb {
+      border-color: #0F172A;
+    }
+    input[type="range"].dual-range-input:active::-webkit-slider-thumb {
+      cursor: grabbing;
+      transform: scale(1.18);
+      box-shadow: 0 3px 14px rgba(37, 99, 235, 0.6);
+    }
+    @media (max-width: 640px) {
+      input[type="range"].dual-range-input::-webkit-slider-thumb {
+        height: 24px;
+        width: 24px;
+        margin-top: -9px;
+      }
+      input[type="range"].dual-range-input::-moz-range-thumb {
+        height: 24px;
+        width: 24px;
+      }
+    }
+
+    /* Staggered entrance */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.42s var(--spring) both;
+    }
+
+    /* Segment entrance */
+    @keyframes segmentIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-segment {
+      animation: segmentIn 0.36s var(--spring) both;
+    }
+
+    /* Skeleton shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, rgba(226,232,240,0.45) 25%, rgba(241,245,249,0.9) 50%, rgba(226,232,240,0.45) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    @keyframes scanMove {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+    .animate-scan {
+      animation: scanMove 1.1s ease-in-out infinite;
+    }
+
+    /* Floating City Picker Popover (Bottom Sheet on Mobile) */
+    .city-popover {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s var(--spring), transform 0.28s var(--spring), visibility 0.22s;
+    }
+    .city-popover.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    @media (max-width: 640px) {
+      .city-popover {
+        left: 0 !important;
+        right: 0 !important;
+        top: auto !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
+        transform: translateY(100%);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .city-popover.open {
+        transform: translateY(0);
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+
+    /* Slide-over Drawer */
+    .drawer-backdrop {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s var(--spring), visibility 0.35s;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .drawer-panel {
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(100%);
+      transition: transform 0.45s var(--spring), visibility 0.45s;
+    }
+    .drawer-panel.open {
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+    @media (max-width: 640px) {
+      .drawer-panel {
+        transform: translateY(100%);
+      }
+      .drawer-panel.open {
+        transform: translateY(0);
+      }
+    }
+
+    .chart-bar-fill {
+      transition: height 0.48s var(--spring), background-color 0.22s ease;
+    }
+
+    /* Range Date Picker Modal */
+    .modal-backdrop {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s var(--spring), visibility 0.28s;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .modal-card {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(16px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.3s var(--spring), transform 0.36s var(--spring), visibility 0.3s;
+    }
+    .modal-card.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    @media (max-width: 640px) {
+      .modal-card {
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        transform: translateY(100%) !important;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .modal-card.open {
+        transform: translateY(0) !important;
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-900 dark:text-slate-100 min-h-screen selection:bg-brand-600/15 selection:text-brand-600">
+
+  <!-- ==================== STICKY GLASS HEADER ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-600 to-blue-500 flex items-center justify-center text-white shadow-glow shrink-0">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">AeroTrip</span>
+            <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 shrink-0">× Trip.com</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block leading-none mt-0.5">Умная матрица тарифов и сложных маршрутов</p>
+        </div>
+      </div>
+
+      <!-- Live Sync Pill -->
+      <div class="relative group hidden md:flex items-center">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-help">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span id="syncStatusText">Синхронизация тарифов Trip.com • Live</span>
+        </div>
+        <div class="opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 absolute top-full left-1/2 -translate-x-1/2 mt-2 w-72 p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs leading-relaxed shadow-elevated z-50">
+          Динамический расчёт тарифов на 11 месяцев вперёд с поддержкой Multi-city / Open-jaw и прямыми ссылками для бронирования на <strong>Trip.com</strong>.
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center p-0.5 sm:p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800" id="currencySwitcher">
+          <button type="button" data-currency="RUB" class="curr-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">₽</button>
+          <button type="button" data-currency="EUR" class="curr-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">€</button>
+          <button type="button" data-currency="USD" class="curr-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">$</button>
+        </div>
+
+        <button type="button" id="themeToggle" aria-label="Переключить тему" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-7 pb-24 space-y-5 sm:space-y-6">
+
+    <!-- Intro Title -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-2">
+      <div>
+        <h1 class="font-display text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
+          Идеальные даты для любого маршрута
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Гибкий диапазон отпуска, сложные Open-jaw перелёты и аналитика цен на 11 месяцев вперёд
+        </p>
+      </div>
+      <div class="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 tabular-nums" id="scanTimestamp">
+        Обновлено только что
+      </div>
+    </div>
+
+    <!-- ==================== EXTENDED SEARCH DOCK ==================== -->
+    <section class="relative bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-elevated p-3.5 sm:p-6">
+      <!-- Scanning Progress Bar -->
+      <div id="scanProgressBar" class="hidden absolute top-0 left-4 right-4 sm:left-6 sm:right-6 h-0.5 overflow-hidden rounded-full bg-brand-100 dark:bg-slate-800">
+        <div class="h-full w-1/3 bg-brand-600 rounded-full animate-scan"></div>
+      </div>
+
+      <!-- Top Row: 3-Mode Segmented Control & Scan Period -->
+      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 mb-4 sm:mb-5">
+        <div class="relative grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800" id="tripTypeControl">
+          <div id="tripTypeIndicator" class="absolute top-1 bottom-1 left-1 rounded-xl bg-white dark:bg-slate-800 shadow-soft spring-transition"></div>
+          <button type="button" data-type="roundtrip" class="trip-type-btn relative z-10 px-2 sm:px-4 py-2 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-xl transition-colors text-center whitespace-nowrap">
+            Туда-обратно
+          </button>
+          <button type="button" data-type="oneway" class="trip-type-btn relative z-10 px-2 sm:px-4 py-2 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-xl transition-colors text-center whitespace-nowrap">
+            В 1 сторону
+          </button>
+          <button type="button" data-type="multicity" class="trip-type-btn relative z-10 px-2 sm:px-4 py-2 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-1 whitespace-nowrap">
+            <span>Сложный</span>
+            <span class="hidden sm:inline">маршрут</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+          </button>
+        </div>
+
+        <!-- Interactive Range Date Picker Trigger -->
+        <button type="button" id="openRangePickerBtn" class="group w-full sm:w-auto flex items-center gap-2.5 bg-slate-100/90 dark:bg-slate-950 hover:bg-brand-50/80 dark:hover:bg-brand-600/15 border border-slate-200/80 dark:border-slate-800 hover:border-brand-400/70 rounded-2xl px-3.5 py-2.5 sm:py-2 transition-all text-left">
+          <div class="w-8 h-8 sm:w-7 sm:h-7 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-soft">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">Период поиска вылета</div>
+            <div id="rangePickerBtnLabel" class="text-xs sm:text-sm font-display font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5 truncate">
+              10 дек 2026 — 10 фев 2027 · 63 дн.
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 group-hover:text-brand-600 dark:group-hover:text-blue-400 shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- ===== PANEL A: STANDARD SEARCH (ROUNDTRIP / ONEWAY) ===== -->
+      <div id="standardSearchPanel">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 relative">
+            <!-- Origin -->
+            <button type="button" id="stdOriginBtn" class="city-trigger w-full h-full text-left px-4 py-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 transition-all flex items-center gap-3 group">
+              <span id="stdOriginFlag" class="text-2xl leading-none select-none">🇷🇺</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Откуда</div>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <span id="stdOriginName" class="font-display font-bold text-base text-slate-900 dark:text-white truncate">Москва</span>
+                  <span id="stdOriginCode" class="text-xs font-semibold text-slate-400 dark:text-slate-500 tabular-nums">MOW</span>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <!-- Swap (Responsive: centered between stacked cards on mobile, horizontal on desktop) -->
+            <button type="button" id="stdSwapBtn" title="Поменять местами" class="flex absolute right-5 sm:right-auto sm:left-1/2 top-1/2 sm:-translate-x-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-soft items-center justify-center text-slate-500 hover:text-brand-600 dark:text-slate-300 dark:hover:text-blue-400 hover:scale-110 active:scale-95 transition-all">
+              <svg id="stdSwapIcon" class="w-4 h-4 rotate-90 sm:rotate-0 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+
+            <!-- Destination -->
+            <button type="button" id="stdDestBtn" class="city-trigger w-full h-full text-left px-4 sm:pl-6 py-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 transition-all flex items-center gap-3 group">
+              <span id="stdDestFlag" class="text-2xl leading-none select-none">🇯🇵</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Куда</div>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <span id="stdDestName" class="font-display font-bold text-base text-slate-900 dark:text-white truncate">Токио</span>
+                  <span id="stdDestCode" class="text-xs font-semibold text-slate-400 dark:text-slate-500 tabular-nums">TYO</span>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+
+          <!-- Primary CTA -->
+          <div class="lg:col-span-4 flex">
+            <button type="button" class="search-cta-btn w-full rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm sm:text-base px-6 py-3.5 shadow-glow transition-all flex items-center justify-center gap-2.5 group">
+              <svg class="w-5 h-5 transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span class="search-cta-text">Найти лучшие цены</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Roundtrip Vacation Duration Range Bar -->
+        <div id="durationSection" class="mt-4 sm:mt-5 pt-4 sm:pt-5 border-t border-slate-100 dark:border-slate-800/80 transition-all duration-300 space-y-3.5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <!-- Label + Live Range -->
+            <div class="flex items-center justify-between sm:justify-start gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-600/15 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                </div>
+                <div>
+                  <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">Диапазон продолжительности отпуска</div>
+                  <div class="font-display font-bold text-sm text-slate-900 dark:text-white tabular-nums" id="durationDisplayLabel">от 7 до 14 ночей</div>
+                </div>
+              </div>
+              <span class="lg:hidden px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">Авто-оптимум</span>
+            </div>
+
+            <!-- Preset Range Pills (scrollable on mobile) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="durationPills">
+              <button type="button" data-min="4" data-max="7" class="dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">4–7 н.</button>
+              <button type="button" data-min="7" data-max="10" class="dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">7–10 н.</button>
+              <button type="button" data-min="7" data-max="14" class="dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">7–14 н.</button>
+              <button type="button" data-min="10" data-max="14" class="dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">10–14 н.</button>
+              <button type="button" data-min="14" data-max="21" class="dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">14–21 н.</button>
+            </div>
+
+            <!-- Dual-Thumb Tactile Range Slider -->
+            <div class="flex items-center gap-3 flex-1 lg:max-w-xs">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums w-6 text-right" id="durMinBadge">7н</span>
+              <div class="dual-range-wrap flex-1">
+                <div class="dual-range-track"></div>
+                <div id="durationTrackFill" class="dual-range-fill"></div>
+                <input type="range" id="durationMinSlider" min="2" max="30" value="7" aria-label="Минимальная длительность" class="dual-range-input" />
+                <input type="range" id="durationMaxSlider" min="2" max="30" value="14" aria-label="Максимальная длительность" class="dual-range-input" />
+              </div>
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums w-7" id="durMaxBadge">14н</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PANEL B: MULTI-CITY / OPEN-JAW CONSTRUCTOR ===== -->
+      <div id="multiCityPanel" class="hidden space-y-3.5 sm:space-y-4">
+        <!-- Quick Multi-city Presets (Horizontal scroll on mobile) -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          <span class="text-xs font-medium text-slate-400 shrink-0">Идеи:</span>
+          <button type="button" data-preset="japan" class="preset-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100/90 dark:bg-slate-800/80 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 border border-slate-200/70 dark:border-slate-700/70 transition-all">
+            🇯🇵 Япония: MOW → OSA / TYO → MOW
+          </button>
+          <button type="button" data-preset="euro" class="preset-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100/90 dark:bg-slate-800/80 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 border border-slate-200/70 dark:border-slate-700/70 transition-all">
+            🇪🇺 Европа: MOW → ROM / BCN → MOW
+          </button>
+          <button type="button" data-preset="asia" class="preset-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100/90 dark:bg-slate-800/80 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 border border-slate-200/70 dark:border-slate-700/70 transition-all">
+            🌏 Азия: MOW → BKK → TYO → MOW
+          </button>
+        </div>
+
+        <!-- Dynamic Segments Container -->
+        <div id="multiSegmentsList" class="space-y-2.5"></div>
+
+        <!-- Visual Route Preview Strip + Vacation Duration Range Flexibility -->
+        <div class="rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 px-3.5 sm:px-4 py-3 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="routePreviewStrip"></div>
+            <div class="shrink-0 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums" id="multiTotalDurationLabel">
+              Отпуск: 8–12 ночей
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Диапазон длительности отпуска:</span>
+            <div class="flex items-center gap-1" id="multiFlexControl">
+              <button type="button" data-flex="0" class="mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Точно</button>
+              <button type="button" data-flex="2" class="mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">±2 н.</button>
+              <button type="button" data-flex="4" class="mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">±4 н.</button>
+              <button type="button" data-flex="6" class="mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">±6 н.</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar: Add Segment + Search CTA -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 pt-1">
+          <button type="button" id="addSegmentBtn" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-blue-400 text-xs sm:text-sm font-semibold transition-all">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>Добавить перелёт (до 4)</span>
+          </button>
+
+          <button type="button" class="search-cta-btn sm:w-64 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm sm:text-base px-6 py-3.5 shadow-glow transition-all flex items-center justify-center gap-2.5 group">
+            <svg class="w-5 h-5 transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="search-cta-text">Найти лучшие цены</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BEST DEAL SPOTLIGHT CARD ==================== -->
+    <section id="spotlightCard" class="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-50 via-white to-brand-50/60 dark:from-emerald-950/40 dark:via-slate-900 dark:to-brand-950/30 border border-emerald-200/80 dark:border-emerald-800/50 p-4 sm:p-6 shadow-soft">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[11px] sm:text-xs font-bold tracking-wide">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              ЛУЧШАЯ ЦЕНА В ДИАПАЗОНЕ
+            </span>
+            <span id="spotlightSavings" class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[11px] sm:text-xs font-semibold tabular-nums">
+              На 24% дешевле средней
+            </span>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
+            <span id="spotlightPrice" class="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tabular-nums">64 200 ₽</span>
+            <span id="spotlightDates" class="text-xs sm:text-base font-medium text-slate-600 dark:text-slate-300 tabular-nums">
+              Старт 18 дек — Финиш 28 дек (10 ночей)
+            </span>
+          </div>
+          <p id="spotlightRoute" class="text-xs text-slate-500 dark:text-slate-400">
+            MOW → OSA / TYO → MOW • Лучшая связка Trip.com
+          </p>
+        </div>
+
+        <button type="button" id="spotlightJumpBtn" class="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 font-semibold text-sm transition-all active:scale-95 shadow-soft">
+          <span>Перейти к дате</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== MULTI-DATE EXPLORER ==================== -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-soft p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 mb-4 sm:mb-5">
+        <div>
+          <h2 class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">Аналитика цен на 11 месяцев вперёд</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Сравнивайте месяцы, длительность отпуска и выбирайте лучшую дату старта</p>
+        </div>
+
+        <!-- Animated Tab Switcher (Full-width grid on mobile) -->
+        <div class="relative grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800" id="explorerTabs">
+          <div id="explorerTabIndicator" class="absolute top-1 bottom-1 left-1 rounded-xl bg-white dark:bg-slate-800 shadow-soft spring-transition"></div>
+          <button type="button" data-tab="chart" class="exp-tab-btn relative z-10 px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-xl transition-colors text-center">
+            График
+          </button>
+          <button type="button" data-tab="calendar" class="exp-tab-btn relative z-10 px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-xl transition-colors text-center">
+            Календарь
+          </button>
+          <button type="button" data-tab="matrix" class="exp-tab-btn relative z-10 px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-xl transition-colors text-center">
+            Матрица
+          </button>
+        </div>
+      </div>
+
+      <!-- Month Price Strip (12-month horizon overview) -->
+      <div class="mb-4 sm:mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Минимальные цены по месяцам</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">Клик — перейти · Двойной клик — выбрать месяц</span>
+        </div>
+        <div id="monthPriceStrip" class="flex items-stretch gap-2 overflow-x-auto no-scrollbar sm:custom-scroll pb-1.5"></div>
+      </div>
+
+      <!-- Legend & Selected Date Summary -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5 sm:mb-4 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Топ-15% цен</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span> Выбранная дата</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Промеж. рейс</span>
+        </div>
+        <div class="tabular-nums font-semibold text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/70 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-lg self-start sm:self-auto" id="selectedDateSummary">
+          Выбрано: 18 дек — 28 дек
+        </div>
+      </div>
+
+      <!-- TAB 1: BAR CHART -->
+      <div id="tabPanelChart" class="relative">
+        <div id="chartTooltip" class="hidden sm:block pointer-events-none opacity-0 transition-opacity duration-150 absolute z-30 -top-2 left-0 -translate-y-full bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl shadow-elevated text-xs whitespace-nowrap">
+          <div id="ttDate" class="font-semibold"></div>
+          <div id="ttPrice" class="text-emerald-400 font-bold tabular-nums text-sm mt-0.5"></div>
+          <div id="ttMeta" class="text-slate-300 text-[11px] mt-1 space-y-0.5"></div>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll pb-2 pt-3 sm:pt-14" id="chartScrollContainer">
+          <div id="barChartTrack" class="flex items-end gap-1.5 h-44 sm:h-48 min-w-[640px] sm:min-w-[780px] px-1"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CALENDAR HEATMAP (1 month on mobile, 2 months on md+) -->
+      <div id="tabPanelCalendar" class="hidden space-y-3.5 sm:space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 rounded-2xl px-3 sm:px-3.5 py-2.5">
+          <div class="flex items-center justify-between sm:justify-start gap-2">
+            <button type="button" id="calPrevMonthBtn" aria-label="Предыдущий месяц" class="w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors disabled:opacity-35 disabled:pointer-events-none">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <span id="calViewLabel" class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200 min-w-[140px] text-center">Декабрь 2026</span>
+            <button type="button" id="calNextMonthBtn" aria-label="Следующий месяц" class="w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors disabled:opacity-35 disabled:pointer-events-none">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            <span id="calRangeHint" class="hidden text-[11px] font-semibold text-brand-600 dark:text-blue-400">Выберите 2 даты</span>
+            <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800" id="calClickModeToggle">
+              <button type="button" data-cal-mode="date" class="cal-mode-btn px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold transition-all text-center">Дата вылета</button>
+              <button type="button" data-cal-mode="range" class="cal-mode-btn px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold transition-all text-center">Задать диапазон</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="calendarGridContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6"></div>
+      </div>
+
+      <!-- TAB 3: FLEXIBLE MATRIX -->
+      <div id="tabPanelMatrix" class="hidden">
+        <div class="overflow-x-auto custom-scroll -mx-1 px-1">
+          <div id="matrixContainer" class="min-w-[520px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FLIGHT RESULTS LIST ==================== -->
+    <section id="resultsSection" class="space-y-3.5 sm:space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1" id="filterPills">
+          <button type="button" data-filter="all" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all">Все</button>
+          <button type="button" data-filter="direct" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all">Без пересадок</button>
+          <button type="button" data-filter="baggage" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all">С багажом</button>
+          <button type="button" data-filter="night" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all">Ночные</button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <span class="text-xs text-slate-500 dark:text-slate-400">Сортировка:</span>
+          <div class="relative">
+            <select id="sortSelect" class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-3 pr-8 py-2 sm:py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-600/30 cursor-pointer">
+              <option value="cheapest">Сначала дешёвые</option>
+              <option value="optimal">Оптимальные</option>
+              <option value="fastest">Самые быстрые</option>
+            </select>
+            <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="flightsList" class="space-y-3 sm:space-y-3.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== GLOBAL FLOATING CITY PICKER (BOTTOM SHEET ON MOBILE) ==================== -->
+  <div id="cityPickerBackdrop" class="modal-backdrop sm:hidden fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-sm"></div>
+  <div id="globalCityPopover" class="city-popover fixed z-50 w-72 sm:w-80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-slate-700 shadow-elevated p-3 sm:p-2.5 pb-6 sm:pb-2.5">
+    <div class="sm:hidden flex flex-col items-center mb-2.5">
+      <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mb-2"></div>
+      <div class="w-full flex items-center justify-between px-1">
+        <span class="font-display font-bold text-sm text-slate-900 dark:text-white">Выберите город</span>
+        <button type="button" id="closeCityPickerBtn" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="relative mb-2">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="globalCitySearch" placeholder="Город, страна или код IATA..." class="w-full pl-9 pr-3 py-2.5 sm:py-2 text-sm rounded-xl bg-slate-100/80 dark:bg-slate-950 border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition-all" />
+    </div>
+    <div id="globalCityList" class="max-h-[55vh] sm:max-h-64 overflow-y-auto custom-scroll space-y-0.5"></div>
+  </div>
+
+  <!-- ==================== RANGE DATE PICKER MODAL ==================== -->
+  <div id="rangePickerBackdrop" class="modal-backdrop fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm"></div>
+  <div id="rangePickerModal" class="modal-card fixed inset-x-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-3xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[92vh]">
+    <div class="sm:hidden flex justify-center pt-2.5">
+      <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+    </div>
+    <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Период поиска вылета</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Выберите диапазон дат на 11 месяцев вперёд</p>
+      </div>
+      <button type="button" id="closeRangePickerBtn" aria-label="Закрыть" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6 space-y-4">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5" id="rangePresetsRow">
+        <button type="button" data-rpreset="30d" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">30 дней</button>
+        <button type="button" data-rpreset="60d" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">60 дней</button>
+        <button type="button" data-rpreset="90d" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">90 дней</button>
+        <button type="button" data-rpreset="spring27" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">Весна 2027</button>
+        <button type="button" data-rpreset="summer27" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">Лето 2027</button>
+        <button type="button" data-rpreset="autumn27" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-600/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-blue-400 transition-colors">Осень 2027</button>
+        <button type="button" data-rpreset="year" class="rp-preset shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 transition-colors">Весь год</button>
+      </div>
+
+      <!-- Month Jump Strip -->
+      <div id="rpMonthJumpStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- Month Navigation -->
+      <div class="flex items-center justify-between">
+        <button type="button" id="rpPrevMonthBtn" aria-label="Предыдущий месяц" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors disabled:opacity-35 disabled:pointer-events-none">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span id="rpNavLabel" class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">Декабрь 2026 — Январь 2027</span>
+        <button type="button" id="rpNextMonthBtn" aria-label="Следующий месяц" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors disabled:opacity-35 disabled:pointer-events-none">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- Two-Month Calendar Grid -->
+      <div id="rpCalendarGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] text-slate-400">Выбранный диапазон</div>
+        <div id="rpDraftSummary" class="font-display font-bold text-sm text-slate-900 dark:text-white tabular-nums">10 дек 2026 — 10 фев 2027 (63 дн.)</div>
+      </div>
+      <button type="button" id="applyRangeBtn" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-glow transition-all">
+        Применить диапазон
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OVER BOARDING PASS DRAWER ==================== -->
+  <div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm"></div>
+  <aside id="drawerPanel" class="drawer-panel fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-full sm:max-w-md z-50 bg-white dark:bg-slate-900 sm:border-l border-t sm:border-t-0 border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-none shadow-2xl flex flex-col max-h-[90vh] sm:max-h-full">
+    <div class="sm:hidden flex justify-center pt-2.5">
+      <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+    </div>
+    <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-blue-400">Посадочный талон Trip.com</div>
+        <h3 id="drawerTitle" class="font-display font-bold text-base text-slate-900 dark:text-white mt-0.5">MOW → OSA / TYO → MOW</h3>
+      </div>
+      <button type="button" id="closeDrawerBtn" aria-label="Закрыть" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="drawerBody" class="flex-1 overflow-y-auto custom-scroll p-6 space-y-5"></div>
+
+    <div class="p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs text-slate-500 dark:text-slate-400">Итоговая цена Trip.com</span>
+        <span id="drawerTotalPrice" class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">64 200 ₽</span>
+      </div>
+      <a id="drawerBookLink" href="https://www.trip.com/flights/" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-glow transition-all flex items-center justify-center gap-2">
+        <span>Перейти на Trip.com</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+       * 1. DATA CATALOGS & CONSTANTS
+       * ------------------------------------------------------------------ */
+      const CITIES = [
+        { code: 'MOW', name: 'Москва', country: 'Россия', flag: '🇷🇺', region: 'RU', baseFare: 0 },
+        { code: 'LED', name: 'Санкт-Петербург', country: 'Россия', flag: '🇷🇺', region: 'RU', baseFare: 2400 },
+        { code: 'OSA', name: 'Осака', country: 'Япония', flag: '🇯🇵', region: 'ASIA', baseFare: 34500 },
+        { code: 'TYO', name: 'Токио', country: 'Япония', flag: '🇯🇵', region: 'ASIA', baseFare: 35800 },
+        { code: 'IST', name: 'Стамбул', country: 'Турция', flag: '🇹🇷', region: 'EU', baseFare: 14200 },
+        { code: 'DXB', name: 'Дубай', country: 'ОАЭ', flag: '🇦🇪', region: 'ME', baseFare: 19800 },
+        { code: 'BKK', name: 'Бангкок', country: 'Таиланд', flag: '🇹🇭', region: 'ASIA', baseFare: 28900 },
+        { code: 'HKT', name: 'Пхукет', country: 'Таиланд', flag: '🇹🇭', region: 'ASIA', baseFare: 31200 },
+        { code: 'SEL', name: 'Сеул', country: 'Южная Корея', flag: '🇰🇷', region: 'ASIA', baseFare: 32600 },
+        { code: 'ROM', name: 'Рим', country: 'Италия', flag: '🇮🇹', region: 'EU', baseFare: 23400 },
+        { code: 'MIL', name: 'Милан', country: 'Италия', flag: '🇮🇹', region: 'EU', baseFare: 22900 },
+        { code: 'BCN', name: 'Барселона', country: 'Испания', flag: '🇪🇸', region: 'EU', baseFare: 25600 },
+        { code: 'PAR', name: 'Париж', country: 'Франция', flag: '🇫🇷', region: 'EU', baseFare: 26200 },
+        { code: 'EVN', name: 'Ереван', country: 'Армения', flag: '🇦🇲', region: 'CIS', baseFare: 9400 },
+        { code: 'TBS', name: 'Тбилиси', country: 'Грузия', flag: '🇬🇪', region: 'CIS', baseFare: 11200 },
+        { code: 'BEG', name: 'Белград', country: 'Сербия', flag: '🇷🇸', region: 'EU', baseFare: 21500 },
+        { code: 'ALA', name: 'Алматы', country: 'Казахстан', flag: '🇰🇿', region: 'CIS', baseFare: 12800 },
+        { code: 'SIN', name: 'Сингапур', country: 'Сингапур', flag: '🇸🇬', region: 'ASIA', baseFare: 36400 },
+        { code: 'ANY', name: 'Куда угодно', country: 'Лучшие тарифы мира', flag: '🌍', region: 'ANY', baseFare: 15900, destOnly: true }
+      ];
+
+      const AIRLINES = [
+        { code: 'CA', name: 'Air China', hub: 'PEK', color: '#E11D48', rating: '4.6' },
+        { code: 'CZ', name: 'China Southern', hub: 'CAN', color: '#0284C7', rating: '4.5' },
+        { code: 'TK', name: 'Turkish Airlines', hub: 'IST', color: '#DC2626', rating: '4.8' },
+        { code: 'EK', name: 'Emirates', hub: 'DXB', color: '#B91C1C', rating: '4.9' },
+        { code: 'QR', name: 'Qatar Airways', hub: 'DOH', color: '#7E22CE', rating: '4.9' },
+        { code: 'EY', name: 'Etihad Airways', hub: 'AUH', color: '#B45309', rating: '4.7' },
+        { code: 'SU', name: 'Аэрофлот', hub: 'SVO', color: '#1D4ED8', rating: '4.6' },
+        { code: 'JL', name: 'Japan Airlines', hub: 'HND', color: '#BE123C', rating: '4.9' }
+      ];
+
+      const CURRENCIES = {
+        RUB: { symbol: '₽', rate: 1, suffix: true },
+        EUR: { symbol: '€', rate: 0.0096, suffix: false },
+        USD: { symbol: '$', rate: 0.0105, suffix: false }
+      };
+
+      const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+      const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      const WEEKDAYS_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+      // 11-Month Planning Horizon: Dec 7, 2026 -> Nov 30, 2027
+      const HORIZON_START = new Date(2026, 11, 7);
+      const HORIZON_MONTHS = [];
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(2026, 11 + i, 1);
+        HORIZON_MONTHS.push({ year: d.getFullYear(), month: d.getMonth(), key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` });
+      }
+
+      const ALL_DAYS = [];
+      {
+        const end = new Date(2027, 10, 30);
+        const cur = new Date(HORIZON_START);
+        let idx = 0;
+        while (cur <= end) {
+          const d = new Date(cur);
+          ALL_DAYS.push({
+            idx,
+            date: d,
+            iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            year: d.getFullYear(),
+            month: d.getMonth(),
+            day: d.getDate(),
+            dow: d.getDay(),
+            monthKey: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+          });
+          cur.setDate(cur.getDate() + 1);
+          idx++;
+        }
+      }
+
+      const MULTI_PRESETS = {
+        japan: [
+          { from: 'MOW', to: 'OSA', stayAfter: 10 },
+          { from: 'TYO', to: 'MOW', stayAfter: 0 }
+        ],
+        euro: [
+          { from: 'MOW', to: 'ROM', stayAfter: 9 },
+          { from: 'BCN', to: 'MOW', stayAfter: 0 }
+        ],
+        asia: [
+          { from: 'MOW', to: 'BKK', stayAfter: 6 },
+          { from: 'BKK', to: 'TYO', stayAfter: 6 },
+          { from: 'TYO', to: 'MOW', stayAfter: 0 }
+        ]
+      };
+
+      /* ------------------------------------------------------------------
+       * 2. APPLICATION STATE
+       * ------------------------------------------------------------------ */
+      const state = {
+        currency: 'RUB',
+        tripType: 'multicity', // 'roundtrip' | 'oneway' | 'multicity'
+        stdOrigin: 'MOW',
+        stdDest: 'TYO',
+        durationMin: 7,
+        durationMax: 14,
+        multiFlex: 2, // ± nights flexibility for multicity vacation range
+        segments: JSON.parse(JSON.stringify(MULTI_PRESETS.japan)),
+
+        rangeStartIdx: 3,  // 10 Dec 2026
+        rangeEndIdx: 65,   // 10 Feb 2027
+        selectedDayIdx: 11,
+
+        activeTab: 'chart', // 'chart' | 'calendar' | 'matrix'
+        calViewMonthOffset: 0, // 0..10 (or 0..11 on mobile)
+        calClickMode: 'date',  // 'date' | 'range'
+        calDraftStartIdx: null,
+        calHoverIdx: null,
+
+        // Range Picker Modal
+        rpOpen: false,
+        rpViewMonthOffset: 0,
+        rpDraftStartIdx: 3,
+        rpDraftEndIdx: 65,
+        rpHoverIdx: null,
+
+        // City Popover
+        pickerTarget: null,
+
+        // Results Filters & Sort
+        filter: 'all',
+        sort: 'cheapest',
+
+        // Computed caches
+        dayPrices: [],         // min price across duration range for each day
+        dayBestDurations: [],  // optimal duration (nights) for each day
+        currentFlights: []
+      };
+
+      /* ------------------------------------------------------------------
+       * 3. UTILITY FUNCTIONS
+       * ------------------------------------------------------------------ */
+      const $ = (id) => document.getElementById(id);
+      const isMobile = () => window.innerWidth < 768;
+
+      function getCity(code) {
+        return CITIES.find((c) => c.code === code) || CITIES[0];
+      }
+
+      function hashStr(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0) / 4294967295;
+      }
+
+      function formatPrice(rubAmount, compact = false) {
+        const cfg = CURRENCIES[state.currency];
+        let val = Math.round(rubAmount * cfg.rate);
+        if (state.currency === 'RUB') {
+          val = Math.round(val / 100) * 100;
+        }
+        if (compact && state.currency === 'RUB' && val >= 1000) {
+          return `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}к ₽`;
+        }
+        const numStr = val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return cfg.suffix ? `${numStr} ${cfg.symbol}` : `${cfg.symbol}${numStr}`;
+      }
+
+      function formatShortDate(date, withYear = false) {
+        const base = `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+        return withYear ? `${base} ${date.getFullYear()}` : base;
+      }
+
+      function addDays(date, days) {
+        const d = new Date(date);
+        d.setDate(d.getDate() + days);
+        return d;
+      }
+
+      function formatIso(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      }
+
+      function pluralNights(n) {
+        const abs = Math.abs(n) % 100;
+        const n1 = abs % 10;
+        if (abs > 10 && abs < 20) return `${n} ночей`;
+        if (n1 > 1 && n1 < 5) return `${n} ночи`;
+        if (n1 === 1) return `${n} ночь`;
+        return `${n} ночей`;
+      }
+
+      function getTotalTripNights() {
+        if (state.tripType === 'oneway') return 0;
+        if (state.tripType === 'roundtrip') return state.durationMin;
+        return state.segments.slice(0, -1).reduce((sum, s) => sum + (s.stayAfter || 0), 0);
+      }
+
+      function getDurationRangeBounds() {
+        if (state.tripType === 'oneway') return { min: 0, max: 0 };
+        if (state.tripType === 'roundtrip') {
+          return {
+            min: Math.min(state.durationMin, state.durationMax),
+            max: Math.max(state.durationMin, state.durationMax)
+          };
+        }
+        const base = state.segments.slice(0, -1).reduce((sum, s) => sum + (s.stayAfter || 0), 0);
+        return {
+          min: Math.max(2, base - state.multiFlex),
+          max: Math.min(35, base + state.multiFlex)
+        };
+      }
+
+      function getSelectedDayDuration(dayIdx = state.selectedDayIdx) {
+        if (state.tripType === 'oneway') return 0;
+        return state.dayBestDurations[dayIdx] ?? getDurationRangeBounds().min;
+      }
+
+      function getRouteSignature() {
+        if (state.tripType === 'multicity') {
+          return 'MC:' + state.segments.map((s) => `${s.from}-${s.to}(${s.stayAfter})`).join('|') + `:f${state.multiFlex}`;
+        }
+        return `${state.tripType}:${state.stdOrigin}-${state.stdDest}:${state.durationMin}-${state.durationMax}`;
+      }
+
+      function getRouteDisplayString() {
+        if (state.tripType === 'multicity') {
+          return state.segments.map((s) => `${s.from} → ${s.to}`).join(' / ');
+        }
+        return state.tripType === 'roundtrip'
+          ? `${state.stdOrigin} ⇄ ${state.stdDest}`
+          : `${state.stdOrigin} → ${state.stdDest}`;
+      }
+
+      function getSegmentBaseRub(fromCode, toCode) {
+        const from = getCity(fromCode);
+        const to = getCity(toCode);
+        if (from.code === to.code) return 9500;
+        const base = Math.max(from.baseFare, to.baseFare) + Math.min(from.baseFare, to.baseFare) * 0.25;
+        return Math.max(9800, Math.round(base));
+      }
+
+      function getSeasonalMultiplier(date) {
+        const m = date.getMonth();
+        const d = date.getDate();
+        // New Year peak
+        if ((m === 11 && d >= 23) || (m === 0 && d <= 10)) return 1.38;
+        // Mid-January - March low season
+        if (m === 0 || m === 1) return 0.82;
+        if (m === 2) return 0.88;
+        // Sakura / Spring
+        if (m === 3) return 1.12;
+        // May holidays
+        if (m === 4 && d <= 12) return 1.22;
+        if (m === 4) return 0.96;
+        // Summer peak
+        if (m === 5) return 1.14;
+        if (m === 6 || m === 7) return 1.27;
+        // Autumn velvet
+        if (m === 8) return 0.98;
+        if (m === 9) return 0.92;
+        // November low season
+        if (m === 10) return 0.79;
+        // Early Dec
+        return 0.91;
+      }
+
+      function computePriceForDay(dayObj, durationOverride = null) {
+        const sig = getRouteSignature();
+        let baseTotal = 0;
+        const dur = durationOverride !== null ? durationOverride : getDurationRangeBounds().min;
+
+        if (state.tripType === 'multicity') {
+          state.segments.forEach((seg) => {
+            baseTotal += getSegmentBaseRub(seg.from, seg.to);
+          });
+          // Open-jaw / multi-city bundle efficiency + slight return-day sensitivity
+          baseTotal *= 0.88;
+        } else if (state.tripType === 'roundtrip') {
+          baseTotal = getSegmentBaseRub(state.stdOrigin, state.stdDest) * 1.76;
+          if (dur <= 4) baseTotal *= 1.07;
+          else if (dur >= 9 && dur <= 15) baseTotal *= 0.95;
+        } else {
+          baseTotal = getSegmentBaseRub(state.stdOrigin, state.stdDest);
+        }
+
+        const season = getSeasonalMultiplier(dayObj.date);
+        // Day of week factor: Tue(2)/Wed(3) cheapest, Fri(5)/Sat(6)/Sun(0) pricier
+        const dowFactors = [1.09, 0.97, 0.89, 0.90, 0.98, 1.12, 1.11];
+        const dowFactor = dowFactors[dayObj.dow];
+
+        // Return day-of-week factor when trip has duration
+        let retDowFactor = 1.0;
+        if (dur > 0) {
+          const retDow = (dayObj.dow + dur) % 7;
+          retDowFactor = 0.94 + (dowFactors[retDow] - 0.89) * 0.45;
+        }
+
+        // Deterministic micro-fluctuation per departure date + duration
+        const noise = 0.88 + hashStr(`${sig}:${dayObj.iso}:d${dur}`) * 0.24;
+
+        // Occasional flash deal (~8% of combos)
+        const flashSeed = hashStr(`flash:${sig}:${dayObj.iso}:d${dur}`);
+        const flashFactor = flashSeed < 0.08 ? 0.84 : 1.0;
+
+        return Math.max(7900, Math.round((baseTotal * season * dowFactor * retDowFactor * noise * flashFactor) / 100) * 100);
+      }
+
+      /* ------------------------------------------------------------------
+       * 4. COMPUTE HORIZON PRICES & FLIGHTS
+       * ------------------------------------------------------------------ */
+      function computeAllPrices() {
+        const bounds = getDurationRangeBounds();
+        state.dayPrices = [];
+        state.dayBestDurations = [];
+
+        ALL_DAYS.forEach((dayObj) => {
+          if (bounds.min === bounds.max) {
+            state.dayPrices.push(computePriceForDay(dayObj, bounds.min));
+            state.dayBestDurations.push(bounds.min);
+            return;
+          }
+          let bestPrice = Infinity;
+          let bestDur = bounds.min;
+          for (let d = bounds.min; d <= bounds.max; d++) {
+            const p = computePriceForDay(dayObj, d);
+            if (p < bestPrice) {
+              bestPrice = p;
+              bestDur = d;
+            }
+          }
+          state.dayPrices.push(bestPrice);
+          state.dayBestDurations.push(bestDur);
+        });
+      }
+
+      function getRangeSlice() {
+        const start = Math.max(0, Math.min(state.rangeStartIdx, state.rangeEndIdx));
+        const end = Math.min(ALL_DAYS.length - 1, Math.max(state.rangeStartIdx, state.rangeEndIdx));
+        const items = [];
+        for (let i = start; i <= end; i++) {
+          items.push({ day: ALL_DAYS[i], price: state.dayPrices[i], bestDuration: state.dayBestDurations[i] });
+        }
+        return items;
+      }
+
+      function generateFlightsForSelectedDay() {
+        const dayObj = ALL_DAYS[state.selectedDayIdx] || ALL_DAYS[0];
+        const basePrice = state.dayPrices[dayObj.idx] || 45000;
+        const optDur = getSelectedDayDuration(dayObj.idx);
+        const sig = getRouteSignature();
+
+        let rawLegs;
+        if (state.tripType === 'multicity') {
+          const baseTotal = state.segments.slice(0, -1).reduce((s, seg) => s + (seg.stayAfter || 0), 0);
+          const diff = optDur - baseTotal;
+          rawLegs = state.segments.map((s, idx) => ({
+            from: s.from,
+            to: s.to,
+            stayAfter: idx === 0 ? Math.max(1, (s.stayAfter || 1) + diff) : s.stayAfter
+          }));
+        } else if (state.tripType === 'roundtrip') {
+          rawLegs = [
+            { from: state.stdOrigin, to: state.stdDest, stayAfter: optDur },
+            { from: state.stdDest, to: state.stdOrigin, stayAfter: 0 }
+          ];
+        } else {
+          rawLegs = [{ from: state.stdOrigin, to: state.stdDest, stayAfter: 0 }];
+        }
+
+        const flights = [];
+        const count = 6;
+
+        for (let i = 0; i < count; i++) {
+          const seed = hashStr(`${sig}:${dayObj.iso}:flight:${i}`);
+          const airline = AIRLINES[Math.floor(seed * AIRLINES.length)];
+          const isDirect = i === 1 || (i === 3 && seed > 0.35);
+          const hasBaggage = i !== 0 || seed > 0.45;
+          const isNight = i % 2 === 1;
+
+          const priceMult = i === 0 ? 1.0 : 1.03 + i * 0.055 + (isDirect ? 0.08 : 0) + (hasBaggage ? 0.04 : 0);
+          const price = Math.round((basePrice * priceMult) / 100) * 100;
+
+          let offsetDays = 0;
+          let totalFlightMinutes = 0;
+
+          const legs = rawLegs.map((leg, legIdx) => {
+            const legDate = addDays(dayObj.date, offsetDays);
+            offsetDays += leg.stayAfter || 0;
+
+            const legSeed = hashStr(`${sig}:${dayObj.iso}:${i}:leg:${legIdx}`);
+            const depHour = isNight ? (20 + Math.floor(legSeed * 4)) % 24 : 7 + Math.floor(legSeed * 11);
+            const depMin = Math.floor(hashStr(`m:${i}:${legIdx}`) * 12) * 5;
+
+            const baseDur = getSegmentBaseRub(leg.from, leg.to) > 25000 ? 580 : 260;
+            const stops = isDirect ? 0 : 1;
+            const stopDur = stops ? 95 + Math.floor(legSeed * 150) : 0;
+            const durMin = baseDur + stopDur + Math.floor((legSeed - 0.5) * 60);
+            totalFlightMinutes += durMin;
+
+            const arrTotalMin = depHour * 60 + depMin + durMin;
+            const arrDayPlus = Math.floor(arrTotalMin / 1440);
+            const arrHour = Math.floor((arrTotalMin % 1440) / 60);
+            const arrMin = arrTotalMin % 60;
+
+            const pad = (n) => String(n).padStart(2, '0');
+            return {
+              from: leg.from,
+              to: leg.to === 'ANY' ? 'IST' : leg.to,
+              stayAfter: leg.stayAfter || 0,
+              date: legDate,
+              depTime: `${pad(depHour)}:${pad(depMin)}`,
+              arrTime: `${pad(arrHour)}:${pad(arrMin)}`,
+              arrDayPlus,
+              durMin,
+              durText: `${Math.floor(durMin / 60)}ч ${durMin % 60}м`,
+              stops,
+              stopHub: stops ? airline.hub : null,
+              flightNo: `${airline.code}-${110 + Math.floor(legSeed * 820)}`
+            };
+          });
+
+          flights.push({
+            id: `fl-${dayObj.idx}-${i}`,
+            airline,
+            price,
+            isDirect,
+            hasBaggage,
+            isNight,
+            totalFlightMinutes,
+            optDur,
+            legs,
+            badge: i === 0 ? 'Самый дешёвый' : (isDirect ? 'Быстрый' : (i === 2 ? 'Оптимальный' : null))
+          });
+        }
+
+        state.currentFlights = flights;
+      }
+
+      /* ------------------------------------------------------------------
+       * 5. RENDERING: CONTROLS & SEARCH DOCK
+       * ------------------------------------------------------------------ */
+      function updateCurrencyUI() {
+        document.querySelectorAll('.curr-btn').forEach((btn) => {
+          const active = btn.dataset.currency === state.currency;
+          btn.className = active
+            ? 'curr-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-brand-600 dark:text-blue-400 shadow-soft'
+            : 'curr-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        });
+      }
+
+      function updateTripTypeIndicator() {
+        const indicator = $('tripTypeIndicator');
+        const activeBtn = document.querySelector(`.trip-type-btn[data-type="${state.tripType}"]`);
+        if (!indicator || !activeBtn) return;
+
+        indicator.style.width = `${activeBtn.offsetWidth}px`;
+        indicator.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
+
+        document.querySelectorAll('.trip-type-btn').forEach((btn) => {
+          const isAct = btn.dataset.type === state.tripType;
+          btn.classList.toggle('text-slate-900', isAct);
+          btn.classList.toggle('dark:text-white', isAct);
+          btn.classList.toggle('text-slate-500', !isAct);
+          btn.classList.toggle('dark:text-slate-400', !isAct);
+        });
+      }
+
+      function updateExplorerTabIndicator() {
+        const indicator = $('explorerTabIndicator');
+        const activeBtn = document.querySelector(`.exp-tab-btn[data-tab="${state.activeTab}"]`);
+        if (!indicator || !activeBtn) return;
+
+        indicator.style.width = `${activeBtn.offsetWidth}px`;
+        indicator.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
+
+        document.querySelectorAll('.exp-tab-btn').forEach((btn) => {
+          const isAct = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('text-slate-900', isAct);
+          btn.classList.toggle('dark:text-white', isAct);
+          btn.classList.toggle('text-slate-500', !isAct);
+          btn.classList.toggle('dark:text-slate-400', !isAct);
+        });
+      }
+
+      function renderSearchDock() {
+        const isMulti = state.tripType === 'multicity';
+        $('standardSearchPanel').classList.toggle('hidden', isMulti);
+        $('multiCityPanel').classList.toggle('hidden', !isMulti);
+        $('durationSection').classList.toggle('hidden', state.tripType !== 'roundtrip');
+
+        // Standard panel
+        const orig = getCity(state.stdOrigin);
+        const dest = getCity(state.stdDest);
+        $('stdOriginFlag').textContent = orig.flag;
+        $('stdOriginName').textContent = orig.name;
+        $('stdOriginCode').textContent = orig.code;
+        $('stdDestFlag').textContent = dest.flag;
+        $('stdDestName').textContent = dest.name;
+        $('stdDestCode').textContent = dest.code;
+
+        // Dual Duration Range Slider UI
+        const minD = Math.min(state.durationMin, state.durationMax);
+        const maxD = Math.max(state.durationMin, state.durationMax);
+        $('durationMinSlider').value = minD;
+        $('durationMaxSlider').value = maxD;
+        $('durMinBadge').textContent = `${minD}н`;
+        $('durMaxBadge').textContent = `${maxD}н`;
+
+        const minPct = ((minD - 2) / (30 - 2)) * 100;
+        const maxPct = ((maxD - 2) / (30 - 2)) * 100;
+        const trackFill = $('durationTrackFill');
+        trackFill.style.left = `${minPct}%`;
+        trackFill.style.width = `${Math.max(2, maxPct - minPct)}%`;
+
+        $('durationDisplayLabel').textContent = minD === maxD
+          ? `Точно ${pluralNights(minD)} (${minD + 1} дн.)`
+          : `от ${minD} до ${pluralNights(maxD)}`;
+
+        document.querySelectorAll('.dur-pill').forEach((pill) => {
+          const act = Number(pill.dataset.min) === minD && Number(pill.dataset.max) === maxD;
+          pill.className = act
+            ? 'dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-brand-600 text-white border-brand-600 shadow-soft'
+            : 'dur-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-400';
+        });
+
+        // Range Picker Button Label
+        const dStart = ALL_DAYS[state.rangeStartIdx].date;
+        const dEnd = ALL_DAYS[state.rangeEndIdx].date;
+        const spanDays = state.rangeEndIdx - state.rangeStartIdx + 1;
+        $('rangePickerBtnLabel').textContent = `${formatShortDate(dStart, true)} — ${formatShortDate(dEnd, true)} · ${spanDays} дн.`;
+
+        if (isMulti) {
+          renderMultiCitySegments();
+        }
+        requestAnimationFrame(updateTripTypeIndicator);
+      }
+
+      function renderMultiCitySegments() {
+        const list = $('multiSegmentsList');
+        list.innerHTML = '';
+
+        state.segments.forEach((seg, idx) => {
+          const fromC = getCity(seg.from);
+          const toC = getCity(seg.to);
+
+          const row = document.createElement('div');
+          row.className = 'animate-segment space-y-2';
+          row.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2.5">
+              <div class="sm:col-span-1 flex items-center justify-between sm:justify-center">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 font-display font-bold text-xs tabular-nums">${idx + 1}</span>
+                ${state.segments.length > 2 ? `
+                  <button type="button" data-action="remove-seg" data-idx="${idx}" class="sm:hidden text-xs text-slate-400 hover:text-rose-500 font-medium px-2 py-1">Удалить</button>
+                ` : ''}
+              </div>
+
+              <div class="sm:col-span-10 grid grid-cols-1 sm:grid-cols-2 gap-2 relative">
+                <button type="button" data-picker="segFrom" data-idx="${idx}" class="seg-city-btn w-full text-left px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-all flex items-center gap-2.5">
+                  <span class="text-xl leading-none">${fromC.flag}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Откуда</div>
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${fromC.name}</span>
+                      <span class="text-[11px] font-semibold text-slate-400 tabular-nums">${fromC.code}</span>
+                    </div>
+                  </div>
+                </button>
+
+                <button type="button" data-action="swap-seg" data-idx="${idx}" title="Поменять города" class="flex absolute right-3 sm:right-auto sm:left-1/2 top-1/2 sm:-translate-x-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-soft items-center justify-center text-slate-400 hover:text-brand-600 transition-colors">
+                  <svg class="w-3.5 h-3.5 rotate-90 sm:rotate-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                </button>
+
+                <button type="button" data-picker="segTo" data-idx="${idx}" class="seg-city-btn w-full text-left px-3.5 sm:pl-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-all flex items-center gap-2.5">
+                  <span class="text-xl leading-none">${toC.flag}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Куда</div>
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${toC.name}</span>
+                      <span class="text-[11px] font-semibold text-slate-400 tabular-nums">${toC.code}</span>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              <div class="hidden sm:flex sm:col-span-1 justify-center">
+                ${state.segments.length > 2 ? `
+                  <button type="button" data-action="remove-seg" data-idx="${idx}" title="Удалить перелёт" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  </button>
+                ` : '<span class="w-8 h-8"></span>'}
+              </div>
+            </div>
+          `;
+
+          // Stay interval stepper between segments
+          if (idx < state.segments.length - 1) {
+            const nextFrom = getCity(state.segments[idx + 1].from);
+            const isOpenJaw = seg.to !== state.segments[idx + 1].from;
+            const stayRow = document.createElement('div');
+            stayRow.className = 'flex flex-wrap items-center justify-between gap-2 px-4 py-1.5';
+            stayRow.innerHTML = `
+              <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span class="w-1.5 h-1.5 rounded-full ${isOpenJaw ? 'bg-amber-400' : 'bg-brand-500'}"></span>
+                <span>${isOpenJaw ? `Наземный участок: ${toC.name} ··· ${nextFrom.name}` : `Пребывание в г. ${toC.name}`}</span>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200/70 dark:border-slate-700">
+                <button type="button" data-action="stay-dec" data-idx="${idx}" class="w-7 h-7 rounded-lg hover:bg-white dark:hover:bg-slate-700 flex items-center justify-center font-bold text-slate-600 dark:text-slate-200 transition-colors">−</button>
+                <span class="px-2.5 text-xs font-bold tabular-nums text-slate-800 dark:text-slate-100">${pluralNights(seg.stayAfter)}</span>
+                <button type="button" data-action="stay-inc" data-idx="${idx}" class="w-7 h-7 rounded-lg hover:bg-white dark:hover:bg-slate-700 flex items-center justify-center font-bold text-slate-600 dark:text-slate-200 transition-colors">+</button>
+              </div>
+            `;
+            row.appendChild(stayRow);
+          }
+
+          list.appendChild(row);
+        });
+
+        // Route Preview Strip
+        const strip = $('routePreviewStrip');
+        strip.innerHTML = state.segments.map((seg, idx) => {
+          const next = state.segments[idx + 1];
+          const gap = next
+            ? `<span class="shrink-0 text-[11px] text-slate-400 px-1.5">··· ${seg.stayAfter}н ···</span>`
+            : '';
+          return `
+            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+              ${seg.from} <span class="text-brand-500">✈</span> ${seg.to}
+            </span>${gap}
+          `;
+        }).join('');
+
+        const bounds = getDurationRangeBounds();
+        $('multiTotalDurationLabel').textContent = bounds.min === bounds.max
+          ? `Отпуск: ${pluralNights(bounds.min)}`
+          : `Отпуск: ${bounds.min}–${pluralNights(bounds.max)}`;
+
+        document.querySelectorAll('.mflex-btn').forEach((btn) => {
+          const act = Number(btn.dataset.flex) === state.multiFlex;
+          btn.className = act
+            ? 'mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all bg-brand-600 text-white border-brand-600 shadow-soft'
+            : 'mflex-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-400';
+        });
+
+        $('addSegmentBtn').disabled = state.segments.length >= 4;
+        $('addSegmentBtn').classList.toggle('opacity-40', state.segments.length >= 4);
+        $('addSegmentBtn').classList.toggle('pointer-events-none', state.segments.length >= 4);
+      }
+
+      /* ------------------------------------------------------------------
+       * 6. RENDERING: SPOTLIGHT, MONTH STRIP, CHART, CALENDAR, MATRIX
+       * ------------------------------------------------------------------ */
+      function renderSpotlight() {
+        const slice = getRangeSlice();
+        if (!slice.length) return;
+
+        let best = slice[0];
+        let sum = 0;
+        slice.forEach((item) => {
+          sum += item.price;
+          if (item.price < best.price) best = item;
+        });
+        const avg = sum / slice.length;
+        const pct = Math.max(4, Math.round((1 - best.price / avg) * 100));
+
+        $('spotlightPrice').textContent = formatPrice(best.price);
+        $('spotlightSavings').textContent = `На ${pct}% дешевле средней`;
+
+        const bounds = getDurationRangeBounds();
+        const bestNights = best.bestDuration;
+        if (bestNights > 0) {
+          const endDate = addDays(best.day.date, bestNights);
+          const rangeNote = bounds.min !== bounds.max ? ` · оптимум из ${bounds.min}–${bounds.max}` : '';
+          $('spotlightDates').textContent = `Старт ${formatShortDate(best.day.date)} — Финиш ${formatShortDate(endDate)} (${pluralNights(bestNights)}${rangeNote})`;
+        } else {
+          $('spotlightDates').textContent = `Вылет ${formatShortDate(best.day.date, true)}`;
+        }
+        $('spotlightRoute').textContent = `${getRouteDisplayString()} • Лучшая связка Trip.com`;
+        $('spotlightJumpBtn').dataset.bestIdx = best.day.idx;
+
+        // Selected summary
+        const selDay = ALL_DAYS[state.selectedDayIdx] || best.day;
+        const selNights = getSelectedDayDuration(selDay.idx);
+        const selPrice = state.dayPrices[selDay.idx];
+        if (selNights > 0) {
+          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date)} — ${formatShortDate(addDays(selDay.date, selNights))} (${pluralNights(selNights)}) · ${formatPrice(selPrice, true)}`;
+        } else {
+          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date, true)} · ${formatPrice(selPrice, true)}`;
+        }
+      }
+
+      function renderMonthPriceStrip() {
+        const container = $('monthPriceStrip');
+        container.innerHTML = '';
+
+        // Compute min price per month
+        const monthStats = HORIZON_MONTHS.map((mInfo, mIdx) => {
+          let minP = Infinity;
+          let firstIdx = -1;
+          let lastIdx = -1;
+          ALL_DAYS.forEach((d) => {
+            if (d.monthKey === mInfo.key) {
+              if (firstIdx === -1) firstIdx = d.idx;
+              lastIdx = d.idx;
+              if (state.dayPrices[d.idx] < minP) minP = state.dayPrices[d.idx];
+            }
+          });
+          return { ...mInfo, mIdx, minP, firstIdx, lastIdx };
+        });
+
+        const globalMin = Math.min(...monthStats.map((m) => m.minP));
+
+        monthStats.forEach((m) => {
+          const overlapsRange = m.lastIdx >= state.rangeStartIdx && m.firstIdx <= state.rangeEndIdx;
+          const isCheapestMonth = m.minP === globalMin;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = [
+            'shrink-0 w-24 sm:w-28 text-left px-3 py-2 rounded-2xl border transition-all',
+            overlapsRange
+              ? 'bg-brand-50/80 dark:bg-brand-600/15 border-brand-400/70 dark:border-brand-500/60 shadow-soft'
+              : 'bg-slate-50/70 dark:bg-slate-950/60 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          ].join(' ');
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold uppercase tracking-wide ${overlapsRange ? 'text-brand-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}">${MONTHS_SHORT[m.month]} ${String(m.year).slice(-2)}</span>
+              ${isCheapestMonth ? '<span class="w-2 h-2 rounded-full bg-emerald-500" title="Самый выгодный месяц года"></span>' : ''}
+            </div>
+            <div class="font-display font-bold text-xs sm:text-sm tabular-nums mt-1 ${isCheapestMonth ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100'}">${formatPrice(m.minP, true)}</div>
+          `;
+
+          card.addEventListener('click', () => {
+            state.calViewMonthOffset = Math.min(10, m.mIdx);
+            if (state.activeTab === 'calendar') {
+              renderCalendar();
+            } else {
+              // Ensure month is inside range or jump to it
+              if (!overlapsRange) {
+                state.rangeStartIdx = m.firstIdx;
+                state.rangeEndIdx = m.lastIdx;
+                selectBestInRange();
+                renderAllViews();
+              } else {
+                // Scroll chart to that month
+                const barEl = document.querySelector(`[data-bar-idx="${m.firstIdx}"]`);
+                if (barEl) barEl.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+              }
+            }
+          });
+
+          card.addEventListener('dblclick', () => {
+            state.rangeStartIdx = m.firstIdx;
+            state.rangeEndIdx = m.lastIdx;
+            state.calViewMonthOffset = Math.min(10, m.mIdx);
+            selectBestInRange();
+            renderAllViews();
+          });
+
+          container.appendChild(card);
+        });
+      }
+
+      function renderBarChart() {
+        const track = $('barChartTrack');
+        const tooltip = $('chartTooltip');
+        const slice = getRangeSlice();
+        track.innerHTML = '';
+
+        if (!slice.length) return;
+
+        const sortedPrices = slice.map((s) => s.price).sort((a, b) => a - b);
+        const minP = sortedPrices[0];
+        const maxP = sortedPrices[sortedPrices.length - 1];
+        const top15Threshold = sortedPrices[Math.max(0, Math.floor(sortedPrices.length * 0.15))];
+        const span = Math.max(1, maxP - minP);
+
+        const barWidthClass = slice.length > 100 ? 'w-3.5' : slice.length > 45 ? 'w-6' : 'w-9';
+        let prevMonth = -1;
+
+        slice.forEach((item) => {
+          // Month separator badge
+          if (item.day.month !== prevMonth) {
+            if (prevMonth !== -1) {
+              const sep = document.createElement('div');
+              sep.className = 'shrink-0 self-stretch flex flex-col items-center justify-end pb-6 px-1.5 border-l border-dashed border-slate-300 dark:border-slate-700';
+              sep.innerHTML = `<span class="text-[10px] font-bold uppercase text-brand-600 dark:text-blue-400 whitespace-nowrap">${MONTHS_SHORT[item.day.month]}</span>`;
+              track.appendChild(sep);
+            }
+            prevMonth = item.day.month;
+          }
+
+          const pctHeight = 20 + Math.round(((item.price - minP) / span) * 76);
+          const isSelected = item.day.idx === state.selectedDayIdx;
+          const isCheap = item.price <= top15Threshold;
+
+          const col = document.createElement('button');
+          col.type = 'button';
+          col.dataset.barIdx = item.day.idx;
+          col.className = `group shrink-0 ${barWidthClass} h-full flex flex-col items-center justify-end gap-1.5 focus:outline-none`;
+
+          const fillColor = isSelected
+            ? 'bg-brand-600 shadow-glow'
+            : isCheap
+              ? 'bg-emerald-500/85 group-hover:bg-emerald-500'
+              : 'bg-slate-200 dark:bg-slate-800 group-hover:bg-brand-400 dark:group-hover:bg-brand-500';
+
+          col.innerHTML = `
+            <div class="w-full flex-1 flex items-end">
+              <div class="chart-bar-fill w-full rounded-t-lg ${fillColor}" style="height: ${pctHeight}%"></div>
+            </div>
+            <span class="text-[10px] tabular-nums leading-none ${isSelected ? 'font-bold text-brand-600 dark:text-blue-400' : 'text-slate-400'}">${item.day.day}</span>
+          `;
+
+          col.addEventListener('mouseenter', () => {
+            const containerRect = $('tabPanelChart').getBoundingClientRect();
+            const colRect = col.getBoundingClientRect();
+            const left = Math.max(12, Math.min(containerRect.width - 190, colRect.left - containerRect.left + colRect.width / 2 - 80));
+
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = '48px';
+            tooltip.classList.remove('opacity-0');
+            const nights = item.bestDuration;
+            const bounds = getDurationRangeBounds();
+            $('ttDate').textContent = `${WEEKDAYS_SHORT[item.day.dow]}, ${formatShortDate(item.day.date, true)}`;
+            $('ttPrice').textContent = formatPrice(item.price);
+            $('ttMeta').innerHTML = nights > 0
+              ? `Возврат: ${formatShortDate(addDays(item.day.date, nights))} (${pluralNights(nights)}${bounds.min !== bounds.max ? ` · лучшая из ${bounds.min}–${bounds.max}` : ''})`
+              : `В одну сторону · ${getRouteDisplayString()}`;
+          });
+
+          col.addEventListener('mouseleave', () => {
+            tooltip.classList.add('opacity-0');
+          });
+
+          col.addEventListener('click', () => {
+            state.selectedDayIdx = item.day.idx;
+            generateFlightsForSelectedDay();
+            renderSpotlight();
+            renderBarChart();
+            renderFlights();
+          });
+
+          track.appendChild(col);
+        });
+      }
+
+      function renderCalendar() {
+        const container = $('calendarGridContainer');
+        container.innerHTML = '';
+
+        const singleMonth = isMobile();
+        const maxOffset = singleMonth ? 11 : 10;
+        if (state.calViewMonthOffset > maxOffset) state.calViewMonthOffset = maxOffset;
+
+        const m1 = HORIZON_MONTHS[state.calViewMonthOffset];
+        const m2 = HORIZON_MONTHS[Math.min(11, state.calViewMonthOffset + 1)];
+        const monthsToShow = singleMonth ? [m1] : [m1, m2];
+
+        $('calViewLabel').textContent = singleMonth
+          ? `${MONTHS_NOM[m1.month]} ${m1.year}`
+          : `${MONTHS_NOM[m1.month]} ${m1.year} — ${MONTHS_NOM[m2.month]} ${m2.year}`;
+        $('calPrevMonthBtn').disabled = state.calViewMonthOffset <= 0;
+        $('calNextMonthBtn').disabled = state.calViewMonthOffset >= maxOffset;
+
+        // Mode toggle styling
+        document.querySelectorAll('.cal-mode-btn').forEach((btn) => {
+          const act = btn.dataset.calMode === state.calClickMode;
+          btn.className = act
+            ? 'cal-mode-btn px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold transition-all text-center bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-soft'
+            : 'cal-mode-btn px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold transition-all text-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+        });
+        $('calRangeHint').classList.toggle('hidden', state.calClickMode !== 'range');
+
+        const slicePrices = getRangeSlice().map((s) => s.price).sort((a, b) => a - b);
+        const top15 = slicePrices[Math.max(0, Math.floor(slicePrices.length * 0.15))] || Infinity;
+
+        // Intermediate multi-city dates using optimal duration for selected day
+        const midFlightIdxs = new Set();
+        const nights = getSelectedDayDuration(state.selectedDayIdx);
+        if (state.tripType === 'multicity') {
+          const baseTotal = state.segments.slice(0, -1).reduce((s, seg) => s + (seg.stayAfter || 0), 0);
+          const diff = nights - baseTotal;
+          let acc = 0;
+          state.segments.slice(0, -1).forEach((s, idx) => {
+            acc += idx === 0 ? Math.max(1, (s.stayAfter || 1) + diff) : (s.stayAfter || 0);
+            if (state.selectedDayIdx + acc < ALL_DAYS.length) {
+              midFlightIdxs.add(state.selectedDayIdx + acc);
+            }
+          });
+        } else if (state.tripType === 'roundtrip' && nights > 0) {
+          midFlightIdxs.add(state.selectedDayIdx + nights);
+        }
+
+        monthsToShow.forEach((mInfo) => {
+          const box = document.createElement('div');
+          box.className = 'bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-3 sm:p-4';
+          box.innerHTML = `<div class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 mb-3">${MONTHS_NOM[mInfo.month]} ${mInfo.year}</div>`;
+
+          const wk = document.createElement('div');
+          wk.className = 'grid grid-cols-7 gap-1 mb-1.5';
+          WEEKDAYS_MON.forEach((w) => {
+            const el = document.createElement('div');
+            el.className = 'text-center text-[10px] font-semibold text-slate-400';
+            el.textContent = w;
+            wk.appendChild(el);
+          });
+          box.appendChild(wk);
+
+          const g = document.createElement('div');
+          g.className = 'grid grid-cols-7 gap-1';
+
+          const padStart = (new Date(mInfo.year, mInfo.month, 1).getDay() + 6) % 7;
+          for (let p = 0; p < padStart; p++) g.appendChild(document.createElement('div'));
+
+          const daysInMonth = new Date(mInfo.year, mInfo.month + 1, 0).getDate();
+          for (let dNum = 1; dNum <= daysInMonth; dNum++) {
+            const iso = `${mInfo.year}-${String(mInfo.month + 1).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+            const dayObj = ALL_DAYS.find((x) => x.iso === iso);
+            if (!dayObj) {
+              const dis = document.createElement('div');
+              dis.className = 'h-9 rounded-lg flex items-center justify-center text-xs text-slate-300 dark:text-slate-700';
+              dis.textContent = dNum;
+              g.appendChild(dis);
+              continue;
+            }
+
+            const isEdge = dayObj.idx === sIdx || dayObj.idx === eIdx;
+            const inRange = dayObj.idx > sIdx && dayObj.idx < eIdx;
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = [
+              'h-9 rounded-lg text-xs font-bold tabular-nums transition-all',
+              isEdge
+                ? 'bg-brand-600 text-white shadow-soft'
+                : inRange
+                  ? 'bg-brand-100 dark:bg-brand-600/25 text-brand-700 dark:text-blue-200'
+                  : 'hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+            ].join(' ');
+            cell.textContent = dNum;
+
+            cell.addEventListener('mouseenter', () => {
+              if (state.rpDraftEndIdx === null) {
+                state.rpHoverIdx = dayObj.idx;
+                renderRangePickerModal();
+              }
+            });
+
+            cell.addEventListener('click', () => {
+              if (state.rpDraftEndIdx !== null) {
+                state.rpDraftStartIdx = dayObj.idx;
+                state.rpDraftEndIdx = null;
+                state.rpHoverIdx = dayObj.idx;
+              } else {
+                const a = Math.min(state.rpDraftStartIdx, dayObj.idx);
+                const b = Math.max(state.rpDraftStartIdx, dayObj.idx);
+                state.rpDraftStartIdx = a;
+                state.rpDraftEndIdx = b;
+                state.rpHoverIdx = null;
+              }
+              renderRangePickerModal();
+            });
+
+            g.appendChild(cell);
+          }
+
+          box.appendChild(g);
+          gridWrap.appendChild(box);
+        });
+      }
+
+      function applyRangePreset(presetKey) {
+        const findIsoIdx = (iso) => {
+          const found = ALL_DAYS.find((d) => d.iso >= iso);
+          return found ? found.idx : ALL_DAYS.length - 1;
+        };
+
+        if (presetKey === '30d') {
+          state.rpDraftStartIdx = 3;
+          state.rpDraftEndIdx = 32;
+        } else if (presetKey === '60d') {
+          state.rpDraftStartIdx = 3;
+          state.rpDraftEndIdx = 62;
+        } else if (presetKey === '90d') {
+          state.rpDraftStartIdx = 3;
+          state.rpDraftEndIdx = 92;
+        } else if (presetKey === 'spring27') {
+          state.rpDraftStartIdx = findIsoIdx('2027-03-01');
+          state.rpDraftEndIdx = findIsoIdx('2027-05-31');
+          state.rpViewMonthOffset = 3;
+        } else if (presetKey === 'summer27') {
+          state.rpDraftStartIdx = findIsoIdx('2027-06-01');
+          state.rpDraftEndIdx = findIsoIdx('2027-08-31');
+          state.rpViewMonthOffset = 6;
+        } else if (presetKey === 'autumn27') {
+          state.rpDraftStartIdx = findIsoIdx('2027-09-01');
+          state.rpDraftEndIdx = ALL_DAYS.length - 1;
+          state.rpViewMonthOffset = 9;
+        } else if (presetKey === 'year') {
+          state.rpDraftStartIdx = 0;
+          state.rpDraftEndIdx = ALL_DAYS.length - 1;
+          state.rpViewMonthOffset = 0;
+        }
+        state.rpHoverIdx = null;
+        renderRangePickerModal();
+      }
+
+      /* ------------------------------------------------------------------
+       * 10. ORCHESTRATION & SCAN
+       * ------------------------------------------------------------------ */
+      function selectBestInRange() {
+        const slice = getRangeSlice();
+        if (!slice.length) return;
+        let best = slice[0];
+        slice.forEach((s) => {
+          if (s.price < best.price) best = s;
+        });
+        state.selectedDayIdx = best.day.idx;
+      }
+
+      function renderAllViews() {
+        renderSearchDock();
+        renderSpotlight();
+        renderMonthPriceStrip();
+        renderBarChart();
+        renderCalendar();
+        renderMatrix();
+        updateFilterPillsUI();
+        generateFlightsForSelectedDay();
+        renderFlights();
+        requestAnimationFrame(updateExplorerTabIndicator);
+      }
+
+      function runScan(withAnimation = true) {
+        const bar = $('scanProgressBar');
+        const status = $('syncStatusText');
+
+        if (withAnimation) {
+          bar.classList.remove('hidden');
+          if (status) status.textContent = 'Сканируем тарифы Trip.com…';
+        }
+
+        const finish = () => {
+          computeAllPrices();
+          selectBestInRange();
+          renderAllViews();
+          bar.classList.add('hidden');
+          if (status) status.textContent = 'Синхронизация тарифов Trip.com • Live';
+          const now = new Date();
+          $('scanTimestamp').textContent = `Обновлено в ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        };
+
+        if (withAnimation) {
+          setTimeout(finish, 360);
+        } else {
+          finish();
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 11. EVENT BINDINGS & INIT
+       * ------------------------------------------------------------------ */
+      function bindEvents() {
+        // Theme toggle
+        $('themeToggle').addEventListener('click', () => {
+          const html = document.documentElement;
+          html.classList.toggle('dark');
+          html.classList.toggle('light');
+        });
+
+        // Currency switcher
+        $('currencySwitcher').addEventListener('click', (e) => {
+          const btn = e.target.closest('.curr-btn');
+          if (!btn) return;
+          state.currency = btn.dataset.currency;
+          updateCurrencyUI();
+          renderSpotlight();
+          renderMonthPriceStrip();
+          renderBarChart();
+          renderCalendar();
+          renderMatrix();
+          renderFlights();
+        });
+
+        // Trip type switcher
+        $('tripTypeControl').addEventListener('click', (e) => {
+          const btn = e.target.closest('.trip-type-btn');
+          if (!btn) return;
+          state.tripType = btn.dataset.type;
+          runScan(true);
+        });
+
+        // Standard city pickers & swap
+        $('stdOriginBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCityPicker({ mode: 'stdOrigin', anchorEl: $('stdOriginBtn') });
+        });
+        $('stdDestBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCityPicker({ mode: 'stdDest', anchorEl: $('stdDestBtn') });
+        });
+        $('stdSwapBtn').addEventListener('click', () => {
+          if (state.stdDest === 'ANY') return;
+          [state.stdOrigin, state.stdDest] = [state.stdDest, state.stdOrigin];
+          const icon = $('stdSwapIcon');
+          icon.classList.add('rotate-180');
+          setTimeout(() => icon.classList.remove('rotate-180'), 450);
+          runScan(true);
+        });
+
+        // Dual duration range sliders & preset pills
+        const syncDurationSliders = (changed) => {
+          let minVal = Number($('durationMinSlider').value);
+          let maxVal = Number($('durationMaxSlider').value);
+          if (minVal > maxVal) {
+            if (changed === 'min') maxVal = minVal;
+            else minVal = maxVal;
+          }
+          state.durationMin = minVal;
+          state.durationMax = maxVal;
+          renderSearchDock();
+        };
+
+        $('durationMinSlider').addEventListener('input', () => syncDurationSliders('min'));
+        $('durationMaxSlider').addEventListener('input', () => syncDurationSliders('max'));
+        $('durationMinSlider').addEventListener('change', () => runScan(false));
+        $('durationMaxSlider').addEventListener('change', () => runScan(false));
+
+        $('durationPills').addEventListener('click', (e) => {
+          const pill = e.target.closest('.dur-pill');
+          if (!pill) return;
+          state.durationMin = Number(pill.dataset.min);
+          state.durationMax = Number(pill.dataset.max);
+          runScan(false);
+        });
+
+        // Multi-city vacation duration flexibility
+        $('multiFlexControl').addEventListener('click', (e) => {
+          const btn = e.target.closest('.mflex-btn');
+          if (!btn) return;
+          state.multiFlex = Number(btn.dataset.flex);
+          runScan(false);
+        });
+
+        // Multi-city presets
+        document.querySelectorAll('.preset-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const key = chip.dataset.preset;
+            if (MULTI_PRESETS[key]) {
+              state.segments = JSON.parse(JSON.stringify(MULTI_PRESETS[key]));
+              runScan(true);
+            }
+          });
+        });
+
+        // Multi-city delegated events
+        $('multiSegmentsList').addEventListener('click', (e) => {
+          const cityBtn = e.target.closest('.seg-city-btn');
+          if (cityBtn) {
+            e.stopPropagation();
+            openCityPicker({
+              mode: cityBtn.dataset.picker,
+              segIdx: Number(cityBtn.dataset.idx),
+              anchorEl: cityBtn
+            });
+            return;
+          }
+
+          const actionBtn = e.target.closest('[data-action]');
+          if (!actionBtn) return;
+          const idx = Number(actionBtn.dataset.idx);
+          const action = actionBtn.dataset.action;
+
+          if (action === 'swap-seg') {
+            const s = state.segments[idx];
+            [s.from, s.to] = [s.to, s.from];
+            runScan(true);
+          } else if (action === 'remove-seg' && state.segments.length > 2) {
+            state.segments.splice(idx, 1);
+            state.segments[state.segments.length - 1].stayAfter = 0;
+            runScan(true);
+          } else if (action === 'stay-dec') {
+            state.segments[idx].stayAfter = Math.max(1, (state.segments[idx].stayAfter || 1) - 1);
+            runScan(false);
+          } else if (action === 'stay-inc') {
+            state.segments[idx].stayAfter = Math.min(30, (state.segments[idx].stayAfter || 1) + 1);
+            runScan(false);
+          }
+        });
+
+        // Add segment
+        $('addSegmentBtn').addEventListener('click', () => {
+          if (state.segments.length >= 4) return;
+          const last = state.segments[state.segments.length - 1];
+          last.stayAfter = 4;
+          state.segments.push({ from: last.to, to: state.segments[0].from, stayAfter: 0 });
+          runScan(true);
+        });
+
+        // Search CTA buttons
+        document.querySelectorAll('.search-cta-btn').forEach((btn) => {
+          btn.addEventListener('click', () => runScan(true));
+        });
+
+        // Spotlight Jump
+        $('spotlightJumpBtn').addEventListener('click', () => {
+          const bestIdx = Number($('spotlightJumpBtn').dataset.bestIdx);
+          if (!Number.isNaN(bestIdx)) {
+            state.selectedDayIdx = bestIdx;
+            generateFlightsForSelectedDay();
+            renderSpotlight();
+            renderBarChart();
+            renderCalendar();
+            renderFlights();
+          }
+          $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Explorer Tabs
+        $('explorerTabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.exp-tab-btn');
+          if (!btn) return;
+          state.activeTab = btn.dataset.tab;
+          $('tabPanelChart').classList.toggle('hidden', state.activeTab !== 'chart');
+          $('tabPanelCalendar').classList.toggle('hidden', state.activeTab !== 'calendar');
+          $('tabPanelMatrix').classList.toggle('hidden', state.activeTab !== 'matrix');
+          updateExplorerTabIndicator();
+          if (state.activeTab === 'calendar') renderCalendar();
+          if (state.activeTab === 'matrix') renderMatrix();
+        });
+
+        // Calendar navigation & click mode
+        $('calPrevMonthBtn').addEventListener('click', () => {
+          if (state.calViewMonthOffset > 0) {
+            state.calViewMonthOffset--;
+            renderCalendar();
+          }
+        });
+        $('calNextMonthBtn').addEventListener('click', () => {
+          const maxOffset = isMobile() ? 11 : 10;
+          if (state.calViewMonthOffset < maxOffset) {
+            state.calViewMonthOffset++;
+            renderCalendar();
+          }
+        });
+        $('calClickModeToggle').addEventListener('click', (e) => {
+          const btn = e.target.closest('.cal-mode-btn');
+          if (!btn) return;
+          state.calClickMode = btn.dataset.calMode;
+          state.calDraftStartIdx = null;
+          state.calHoverIdx = null;
+          renderCalendar();
+        });
+
+        // Range Picker Modal
+        $('openRangePickerBtn').addEventListener('click', openRangePicker);
+        $('closeRangePickerBtn').addEventListener('click', closeRangePicker);
+        $('rangePickerBackdrop').addEventListener('click', closeRangePicker);
+        $('rpPrevMonthBtn').addEventListener('click', () => {
+          if (state.rpViewMonthOffset > 0) {
+            state.rpViewMonthOffset--;
+            renderRangePickerModal();
+          }
+        });
+        $('rpNextMonthBtn').addEventListener('click', () => {
+          if (state.rpViewMonthOffset < 10) {
+            state.rpViewMonthOffset++;
+            renderRangePickerModal();
+          }
+        });
+        $('rangePresetsRow').addEventListener('click', (e) => {
+          const btn = e.target.closest('.rp-preset');
+          if (!btn) return;
+          applyRangePreset(btn.dataset.rpreset);
+        });
+        $('applyRangeBtn').addEventListener('click', () => {
+          const a = state.rpDraftStartIdx;
+          const b = state.rpDraftEndIdx !== null ? state.rpDraftEndIdx : a;
+          state.rangeStartIdx = Math.min(a, b);
+          state.rangeEndIdx = Math.max(a, b);
+
+          const mIdx = HORIZON_MONTHS.findIndex((m) => m.key === ALL_DAYS[state.rangeStartIdx].monthKey);
+          if (mIdx !== -1) state.calViewMonthOffset = Math.min(10, mIdx);
+
+          closeRangePicker();
+          runScan(true);
+        });
+
+        // Filters & Sort
+        $('filterPills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-pill');
+          if (!btn) return;
+          state.filter = btn.dataset.filter;
+          updateFilterPillsUI();
+          renderFlights();
+        });
+        $('sortSelect').addEventListener('change', (e) => {
+          state.sort = e.target.value;
+          renderFlights();
+        });
+
+        // Drawer close
+        $('closeDrawerBtn').addEventListener('click', closeDrawer);
+        $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        // City search input, backdrop & outside click
+        $('globalCitySearch').addEventListener('input', (e) => renderCityList(e.target.value));
+        $('closeCityPickerBtn').addEventListener('click', closeCityPicker);
+        $('cityPickerBackdrop').addEventListener('click', closeCityPicker);
+        document.addEventListener('click', (e) => {
+          const pop = $('globalCityPopover');
+          if (pop.classList.contains('open') && !pop.contains(e.target)) {
+            closeCityPicker();
+          }
+        });
+
+        // Escape closes popovers/modals/drawer
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeCityPicker();
+            closeRangePicker();
+            closeDrawer();
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          updateTripTypeIndicator();
+          updateExplorerTabIndicator();
+          if (state.activeTab === 'calendar') renderCalendar();
+        });
+      }
+
+      function init() {
+        updateCurrencyUI();
+        bindEvents();
+        runScan(false);
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
