@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" class="light">
+<html lang="ru" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1298,6 +1298,11 @@
             const arrMin = arrTotalMin % 60;
 
             const pad = (n) => String(n).padStart(2, '0');
+            const HUB_NAMES = {
+              PEK: 'Пекин', CAN: 'Гуанчжоу', IST: 'Стамбул', DXB: 'Дубай',
+              DOH: 'Доха', AUH: 'Абу-Даби', SVO: 'Москва', HND: 'Токио'
+            };
+            const stopHub = stops ? airline.hub : null;
             return {
               from: leg.from,
               to: leg.to === 'ANY' ? 'IST' : leg.to,
@@ -1309,7 +1314,10 @@
               durMin,
               durText: `${Math.floor(durMin / 60)}ч ${durMin % 60}м`,
               stops,
-              stopHub: stops ? airline.hub : null,
+              stopHub,
+              stopHubName: stopHub ? (HUB_NAMES[stopHub] || stopHub) : null,
+              stopDur,
+              stopDurText: stops ? `${Math.floor(stopDur / 60)}ч ${stopDur % 60}м` : '',
               flightNo: `${airline.code}-${110 + Math.floor(legSeed * 820)}`
             };
           });
@@ -1329,6 +1337,69 @@
         }
 
         state.currentFlights = flights;
+      }
+
+      function buildSingleLegTripUrl(leg) {
+        const dcity = String(leg.from || 'MOW').toLowerCase();
+        const acity = String(leg.to === 'ANY' ? 'IST' : (leg.to || 'TYO')).toLowerCase();
+        const ddate = formatIso(leg.date);
+        const params = new URLSearchParams({
+          dcity,
+          acity,
+          ddate,
+          triptype: 'ow',
+          class: 'y',
+          lowpricesource: 'searchform',
+          quantity: '1',
+          searchboxarg: 't',
+          curr: state.currency
+        });
+        return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
+      }
+
+      function buildTripComUrl(flight) {
+        if (!flight || !flight.legs || !flight.legs.length) {
+          return 'https://www.trip.com/flights/';
+        }
+        const legs = flight.legs;
+        const curr = state.currency;
+
+        if (state.tripType === 'oneway' || legs.length === 1) {
+          return buildSingleLegTripUrl(legs[0]);
+        }
+
+        if (state.tripType === 'roundtrip' && legs.length === 2 && legs[0].from === legs[1].to && legs[0].to === legs[1].from) {
+          const params = new URLSearchParams({
+            dcity: legs[0].from.toLowerCase(),
+            acity: legs[0].to.toLowerCase(),
+            ddate: formatIso(legs[0].date),
+            rdate: formatIso(legs[1].date),
+            triptype: 'rt',
+            class: 'y',
+            lowpricesource: 'searchform',
+            quantity: '1',
+            searchboxarg: 't',
+            curr
+          });
+          return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
+        }
+
+        // Multi-city / Open-jaw (mt)
+        const dcity = legs.map((l) => l.from.toLowerCase()).join(',');
+        const acity = legs.map((l) => (l.to === 'ANY' ? 'ist' : l.to.toLowerCase())).join(',');
+        const ddate = legs.map((l) => formatIso(l.date)).join(',');
+        const params = new URLSearchParams({
+          dcity,
+          acity,
+          ddate,
+          triptype: 'mt',
+          class: 'y',
+          lowpricesource: 'searchform',
+          quantity: '1',
+          searchboxarg: 't',
+          curr
+        });
+        return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
       }
 
       /* ------------------------------------------------------------------
@@ -1809,6 +1880,673 @@
           for (let p = 0; p < padStart; p++) g.appendChild(document.createElement('div'));
 
           const daysInMonth = new Date(mInfo.year, mInfo.month + 1, 0).getDate();
+          const rangeS = state.calClickMode === 'range' && state.calDraftStartIdx !== null
+            ? Math.min(state.calDraftStartIdx, state.calHoverIdx ?? state.calDraftStartIdx)
+            : state.rangeStartIdx;
+          const rangeE = state.calClickMode === 'range' && state.calDraftStartIdx !== null
+            ? Math.max(state.calDraftStartIdx, state.calHoverIdx ?? state.calDraftStartIdx)
+            : state.rangeEndIdx;
+
+          for (let dNum = 1; dNum <= daysInMonth; dNum++) {
+            const iso = `${mInfo.year}-${String(mInfo.month + 1).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+            const dayObj = ALL_DAYS.find((x) => x.iso === iso);
+            if (!dayObj) {
+              const dis = document.createElement('div');
+              dis.className = 'h-12 sm:h-14 rounded-xl flex items-center justify-center text-xs text-slate-300 dark:text-slate-700';
+              dis.textContent = dNum;
+              g.appendChild(dis);
+              continue;
+            }
+
+            const price = state.dayPrices[dayObj.idx];
+            const isSelected = dayObj.idx === state.selectedDayIdx;
+            const isMid = midFlightIdxs.has(dayObj.idx);
+            const isCheap = price <= top15 && dayObj.idx >= state.rangeStartIdx && dayObj.idx <= state.rangeEndIdx;
+            const inRange = dayObj.idx >= rangeS && dayObj.idx <= rangeE;
+            const isRangeEdge = state.calClickMode === 'range' && (dayObj.idx === rangeS || dayObj.idx === rangeE);
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = [
+              'h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center px-0.5 transition-all tabular-nums border',
+              isSelected
+                ? 'bg-brand-600 text-white border-brand-600 shadow-glow scale-[1.02] z-10'
+                : isRangeEdge
+                  ? 'bg-brand-600/90 text-white border-brand-500 shadow-soft'
+                  : isMid
+                    ? 'bg-amber-400/20 dark:bg-amber-400/15 text-amber-700 dark:text-amber-300 border-amber-400/60'
+                    : isCheap
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400'
+                      : inRange
+                        ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200/80 dark:border-slate-800 hover:border-brand-400'
+                        : 'bg-transparent text-slate-400 dark:text-slate-600 border-transparent hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
+            ].join(' ');
+
+            cell.innerHTML = `
+              <span class="text-xs font-bold leading-none">${dNum}</span>
+              <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none truncate max-w-full ${isSelected || isRangeEdge ? 'text-blue-100' : isCheap ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${formatPrice(price, true)}</span>
+            `;
+
+            cell.addEventListener('mouseenter', () => {
+              if (state.calClickMode === 'range' && state.calDraftStartIdx !== null) {
+                state.calHoverIdx = dayObj.idx;
+                renderCalendar();
+              }
+            });
+
+            cell.addEventListener('click', () => {
+              if (state.calClickMode === 'range') {
+                if (state.calDraftStartIdx === null) {
+                  state.calDraftStartIdx = dayObj.idx;
+                  state.calHoverIdx = dayObj.idx;
+                  renderCalendar();
+                } else {
+                  state.rangeStartIdx = Math.min(state.calDraftStartIdx, dayObj.idx);
+                  state.rangeEndIdx = Math.max(state.calDraftStartIdx, dayObj.idx);
+                  state.calDraftStartIdx = null;
+                  state.calHoverIdx = null;
+                  state.calClickMode = 'date';
+                  selectBestInRange();
+                  renderAllViews();
+                }
+              } else {
+                state.selectedDayIdx = dayObj.idx;
+                if (dayObj.idx < state.rangeStartIdx) state.rangeStartIdx = dayObj.idx;
+                if (dayObj.idx > state.rangeEndIdx) state.rangeEndIdx = dayObj.idx;
+                generateFlightsForSelectedDay();
+                renderSpotlight();
+                renderBarChart();
+                renderCalendar();
+                renderMatrix();
+                renderFlights();
+              }
+            });
+
+            g.appendChild(cell);
+          }
+
+          box.appendChild(g);
+          container.appendChild(box);
+        });
+      }
+
+      function renderMatrix() {
+        const container = $('matrixContainer');
+        container.innerHTML = '';
+
+        const bounds = getDurationRangeBounds();
+        const centerIdx = state.selectedDayIdx;
+        const startIdx = Math.max(0, centerIdx - 3);
+        const endIdx = Math.min(ALL_DAYS.length - 1, startIdx + 6);
+        const rowDays = [];
+        for (let i = startIdx; i <= endIdx; i++) rowDays.push(ALL_DAYS[i]);
+
+        if (state.tripType === 'oneway') {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-7 gap-2';
+          const prices = rowDays.map((d) => state.dayPrices[d.idx]);
+          const minP = Math.min(...prices);
+
+          rowDays.forEach((d) => {
+            const p = state.dayPrices[d.idx];
+            const isSel = d.idx === state.selectedDayIdx;
+            const isBest = p === minP;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = [
+              'p-3 rounded-2xl border text-center transition-all tabular-nums',
+              isSel
+                ? 'bg-brand-600 text-white border-brand-600 shadow-glow'
+                : isBest
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-brand-400'
+            ].join(' ');
+            btn.innerHTML = `
+              <div class="text-[11px] font-semibold opacity-75">${WEEKDAYS_SHORT[d.dow]}</div>
+              <div class="text-xs font-bold mt-0.5">${formatShortDate(d.date)}</div>
+              <div class="font-display font-extrabold text-sm mt-2">${formatPrice(p, true)}</div>
+            `;
+            btn.addEventListener('click', () => {
+              state.selectedDayIdx = d.idx;
+              generateFlightsForSelectedDay();
+              renderSpotlight();
+              renderBarChart();
+              renderCalendar();
+              renderMatrix();
+              renderFlights();
+            });
+            grid.appendChild(btn);
+          });
+          container.appendChild(grid);
+          return;
+        }
+
+        // Build duration columns (up to 7 columns around optimal range)
+        const durs = [];
+        const minDur = bounds.min;
+        const maxDur = bounds.max;
+        if (maxDur - minDur <= 6) {
+          for (let d = minDur; d <= maxDur; d++) durs.push(d);
+        } else {
+          const step = (maxDur - minDur) / 6;
+          for (let k = 0; k < 7; k++) {
+            const val = Math.round(minDur + step * k);
+            if (!durs.includes(val)) durs.push(val);
+          }
+        }
+        if (durs.length === 1) {
+          const base = durs[0];
+          const expanded = [];
+          for (let d = Math.max(2, base - 2); d <= Math.min(30, base + 2); d++) expanded.push(d);
+          durs.splice(0, durs.length, ...expanded);
+        }
+
+        const cells = [];
+        let minP = Infinity;
+        rowDays.forEach((dayObj) => {
+          durs.forEach((dur) => {
+            const p = computePriceForDay(dayObj, dur);
+            if (p < minP) minP = p;
+            cells.push({ dayIdx: dayObj.idx, dur, p });
+          });
+        });
+
+        const table = document.createElement('div');
+        table.className = 'w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800';
+
+        const header = document.createElement('div');
+        header.className = 'grid bg-slate-100/90 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400';
+        header.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(70px, 1fr))`;
+        header.innerHTML = `<div class="px-3 py-2.5">Вылет \\ Ночи</div>` + durs.map((d) => `<div class="px-2 py-2.5 text-center tabular-nums">${pluralNights(d)}</div>`).join('');
+        table.appendChild(header);
+
+        const selDur = getSelectedDayDuration(state.selectedDayIdx);
+
+        rowDays.forEach((dayObj) => {
+          const row = document.createElement('div');
+          row.className = 'grid border-b last:border-b-0 border-slate-200/70 dark:border-slate-800/80';
+          row.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(70px, 1fr))`;
+
+          const lbl = document.createElement('div');
+          lbl.className = `px-3 py-2.5 text-xs font-semibold flex items-center gap-1.5 bg-slate-50/70 dark:bg-slate-950/40 ${dayObj.idx === state.selectedDayIdx ? 'text-brand-600 dark:text-blue-400 font-bold' : 'text-slate-700 dark:text-slate-300'}`;
+          lbl.innerHTML = `<span class="text-[10px] uppercase opacity-60">${WEEKDAYS_SHORT[dayObj.dow]}</span><span>${formatShortDate(dayObj.date)}</span>`;
+          row.appendChild(lbl);
+
+          durs.forEach((dur) => {
+            const p = computePriceForDay(dayObj, dur);
+            const isBest = p === minP;
+            const isSel = dayObj.idx === state.selectedDayIdx && dur === selDur;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = [
+              'px-2 py-2.5 text-xs font-bold tabular-nums text-center border-l border-slate-200/60 dark:border-slate-800/70 transition-all',
+              isSel
+                ? 'bg-brand-600 text-white shadow-inner'
+                : isBest
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-brand-50/60 dark:hover:bg-slate-800'
+            ].join(' ');
+            btn.textContent = formatPrice(p, true);
+            btn.addEventListener('click', () => {
+              state.selectedDayIdx = dayObj.idx;
+              state.dayBestDurations[dayObj.idx] = dur;
+              state.dayPrices[dayObj.idx] = p;
+              generateFlightsForSelectedDay();
+              renderSpotlight();
+              renderBarChart();
+              renderCalendar();
+              renderMatrix();
+              renderFlights();
+            });
+            row.appendChild(btn);
+          });
+
+          table.appendChild(row);
+        });
+
+        container.appendChild(table);
+      }
+
+      /* ------------------------------------------------------------------
+       * 7. RENDERING: FLIGHT RESULTS & BOARDING PASS DRAWER
+       * ------------------------------------------------------------------ */
+      function updateFilterPillsUI() {
+        const all = state.currentFlights || [];
+        const counts = {
+          all: all.length,
+          direct: all.filter((f) => f.isDirect).length,
+          baggage: all.filter((f) => f.hasBaggage).length,
+          night: all.filter((f) => f.isNight).length
+        };
+        const labels = {
+          all: 'Все',
+          direct: 'Без пересадок',
+          baggage: 'С багажом',
+          night: 'Ночные'
+        };
+
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          const key = btn.dataset.filter;
+          const act = key === state.filter;
+          btn.className = act
+            ? 'filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all bg-brand-600 text-white border-brand-600 shadow-soft'
+            : 'filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-400';
+          btn.textContent = `${labels[key]} (${counts[key] ?? 0})`;
+        });
+      }
+
+      function renderFlights() {
+        updateFilterPillsUI();
+        const container = $('flightsList');
+        container.innerHTML = '';
+
+        let list = [...(state.currentFlights || [])];
+        if (state.filter === 'direct') list = list.filter((f) => f.isDirect);
+        else if (state.filter === 'baggage') list = list.filter((f) => f.hasBaggage);
+        else if (state.filter === 'night') list = list.filter((f) => f.isNight);
+
+        if (state.sort === 'cheapest') {
+          list.sort((a, b) => a.price - b.price);
+        } else if (state.sort === 'fastest') {
+          list.sort((a, b) => a.totalFlightMinutes - b.totalFlightMinutes);
+        } else if (state.sort === 'optimal') {
+          list.sort((a, b) => (a.price * 0.001 + a.totalFlightMinutes * 0.5) - (b.price * 0.001 + b.totalFlightMinutes * 0.5));
+        }
+
+        const selDay = ALL_DAYS[state.selectedDayIdx] || ALL_DAYS[0];
+        const firstFlight = state.currentFlights[0];
+        const summaryTripUrl = firstFlight ? buildTripComUrl(firstFlight) : 'https://www.trip.com/flights/';
+
+        // Top context bar for selected day
+        const topInfo = document.createElement('div');
+        topInfo.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800';
+        topInfo.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <span class="font-display font-bold text-slate-900 dark:text-white">${getRouteDisplayString()}</span>
+            <span class="text-slate-400">·</span>
+            <span class="text-slate-600 dark:text-slate-300 tabular-nums">Вылет ${formatShortDate(selDay.date, true)}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 text-[11px] font-bold tabular-nums">Найдено: ${list.length}</span>
+          </div>
+          <a href="${summaryTripUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600/10 hover:bg-brand-600 text-brand-600 dark:text-blue-400 hover:text-white text-xs font-semibold transition-all shrink-0">
+            <span>Все билеты на эту дату на Trip.com</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        `;
+        container.appendChild(topInfo);
+
+        if (!list.length) {
+          const empty = document.createElement('div');
+          empty.className = 'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2';
+          empty.innerHTML = `
+            <div class="font-display font-bold text-base text-slate-900 dark:text-white">По выбранному фильтру рейсов нет</div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Попробуйте сбросить фильтр или выбрать другую дату на графике.</p>
+            <button type="button" id="resetFilterInlineBtn" class="mt-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-colors">Показать все рейсы</button>
+          `;
+          container.appendChild(empty);
+          const resetBtn = empty.querySelector('#resetFilterInlineBtn');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              state.filter = 'all';
+              renderFlights();
+            });
+          }
+          return;
+        }
+
+        list.forEach((flight, idx) => {
+          const tripUrl = buildTripComUrl(flight);
+          const card = document.createElement('article');
+          card.className = 'animate-card bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 hover:border-brand-400/70 dark:hover:border-brand-500/60 shadow-soft hover:shadow-elevated transition-all overflow-hidden';
+          card.style.animationDelay = `${idx * 45}ms`;
+
+          const legsHtml = flight.legs.map((leg, legIdx) => {
+            const fromCity = getCity(leg.from);
+            const toCity = getCity(leg.to);
+            const nextLeg = flight.legs[legIdx + 1];
+            const isOpenJawGap = nextLeg && leg.to !== nextLeg.from;
+
+            const stopHtml = leg.stops === 0
+              ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Прямой</span>`
+              : `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>1 пересадка · ${leg.stopHubName} (${leg.stopHub}), ${leg.stopDurText}</span>`;
+
+            const stayConnector = nextLeg ? `
+              <div class="my-2.5 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-dashed border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="w-1.5 h-1.5 rounded-full ${isOpenJawGap ? 'bg-amber-400' : 'bg-brand-500'} shrink-0"></span>
+                <span>${isOpenJawGap
+                  ? `Наземный участок: ${toCity.name} (${leg.to}) ··· ${getCity(nextLeg.from).name} (${nextLeg.from}) · ${pluralNights(leg.stayAfter)}`
+                  : `Остановка в г. ${toCity.name} · ${pluralNights(leg.stayAfter)}`}</span>
+              </div>
+            ` : '';
+
+            return `
+              <div class="${legIdx > 0 ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800/80' : ''}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">Рейс ${legIdx + 1}</span>
+                    <span class="tabular-nums">${formatShortDate(leg.date, true)}</span>
+                    <span class="text-slate-400">·</span>
+                    <span class="tabular-nums text-slate-500 dark:text-slate-400">${leg.flightNo}</span>
+                  </div>
+                  ${stopHtml}
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <div class="col-span-4 sm:col-span-3">
+                    <div class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white tabular-nums leading-none">${leg.depTime}</div>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate">${fromCity.name} <span class="text-slate-400 dark:text-slate-500">${leg.from}</span></div>
+                  </div>
+
+                  <div class="col-span-4 sm:col-span-6 flex flex-col items-center px-1">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums mb-1">${leg.durText}</span>
+                    <div class="w-full flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600 shrink-0"></span>
+                      <div class="flex-1 h-[2px] bg-slate-200 dark:bg-slate-700 relative">
+                        ${leg.stops > 0 ? '<span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-900"></span>' : ''}
+                      </div>
+                      <svg class="w-3.5 h-3.5 text-brand-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                    </div>
+                  </div>
+
+                  <div class="col-span-4 sm:col-span-3 text-right">
+                    <div class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white tabular-nums leading-none">
+                      ${leg.arrTime}${leg.arrDayPlus > 0 ? `<sup class="text-[10px] font-bold text-amber-500 ml-0.5">+${leg.arrDayPlus}</sup>` : ''}
+                    </div>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate">${toCity.name} <span class="text-slate-400 dark:text-slate-500">${leg.to}</span></div>
+                  </div>
+                </div>
+              </div>
+              ${stayConnector}
+            `;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+              <div class="lg:col-span-8 p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-display font-extrabold text-xs shrink-0 shadow-soft" style="background:${flight.airline.color}">${flight.airline.code}</span>
+                    <div>
+                      <div class="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight">${flight.airline.name}</div>
+                      <div class="text-[11px] text-slate-400">Рейтинг ★ ${flight.airline.rating}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${flight.badge ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${flight.badge === 'Самый дешёвый' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-blue-400'}">${flight.badge}</span>` : ''}
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${flight.hasBaggage ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}">
+                      ${flight.hasBaggage ? '🧳 Багаж 23 кг' : '🎒 Ручная кладь'}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="space-y-1">${legsHtml}</div>
+              </div>
+
+              <div class="lg:col-span-4 p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-950/60 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-slate-800 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="text-[11px] font-medium text-slate-400">Ориентировочная цена</div>
+                  <div class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">${formatPrice(flight.price)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    ${flight.legs.length > 1 ? `Весь маршрут (${flight.legs.length} перелёта)` : 'За 1 пассажира, эконом'}
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row lg:flex-col gap-2">
+                  <a href="${tripUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-xs sm:text-sm shadow-glow transition-all flex items-center justify-center gap-1.5">
+                    <span>Открыть на Trip.com</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                  </a>
+                  <button type="button" data-open-drawer="${flight.id}" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                    <span>Детали и пересадки</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const detailBtn = card.querySelector(`[data-open-drawer="${flight.id}"]`);
+          if (detailBtn) {
+            detailBtn.addEventListener('click', () => openDrawer(flight));
+          }
+
+          container.appendChild(card);
+        });
+      }
+
+      function openDrawer(flight) {
+        if (!flight) return;
+        $('drawerTitle').textContent = getRouteDisplayString();
+        $('drawerTotalPrice').textContent = formatPrice(flight.price);
+        $('drawerBookLink').href = buildTripComUrl(flight);
+
+        const body = $('drawerBody');
+        body.innerHTML = `
+          <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-display font-extrabold text-sm shadow-soft" style="background:${flight.airline.color}">${flight.airline.code}</span>
+              <div>
+                <div class="font-display font-bold text-sm text-slate-900 dark:text-white">${flight.airline.name}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${flight.hasBaggage ? 'Багаж 23 кг + ручная кладь 8 кг' : 'Только ручная кладь 8 кг'}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-amber-500">★ ${flight.airline.rating}</span>
+          </div>
+
+          <div class="space-y-3">
+            ${flight.legs.map((leg, i) => {
+              const fromC = getCity(leg.from);
+              const toC = getCity(leg.to);
+              const legUrl = buildSingleLegTripUrl(leg);
+              return `
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3 bg-white dark:bg-slate-900">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-brand-600 dark:text-blue-400">Перелёт ${i + 1} · ${formatShortDate(leg.date, true)}</span>
+                    <span class="text-xs font-semibold text-slate-400 tabular-nums">${leg.flightNo} · ${leg.durText}</span>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums">${leg.depTime}</div>
+                      <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">${fromC.flag} ${fromC.name} (${leg.from})</div>
+                    </div>
+                    <div class="text-slate-400 text-xs font-bold">→</div>
+                    <div class="text-right">
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums">${leg.arrTime}${leg.arrDayPlus > 0 ? `<sup class="text-[10px] text-amber-500 ml-0.5">+${leg.arrDayPlus}</sup>` : ''}</div>
+                      <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">${toC.flag} ${toC.name} (${leg.to})</div>
+                    </div>
+                  </div>
+
+                  <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    ${leg.stops === 0
+                      ? `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ Прямой перелёт без пересадок</span>`
+                      : `<span class="text-amber-600 dark:text-amber-400 font-semibold">Пересадка в г. ${leg.stopHubName} (${leg.stopHub}) · ${leg.stopDurText}</span>`}
+                    <a href="${legUrl}" target="_blank" rel="noopener noreferrer" class="text-brand-600 dark:text-blue-400 hover:underline font-semibold shrink-0">Сегмент на Trip.com ↗</a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-brand-50/70 dark:bg-brand-600/10 border border-brand-200/70 dark:border-brand-500/30 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Кнопка <strong>«Перейти на Trip.com»</strong> откроет поиск с уже заполненными городами и датами вашего маршрута, чтобы вы могли выбрать конкретный тариф и оформить билет.
+          </div>
+        `;
+
+        $('drawerBackdrop').classList.add('open');
+        $('drawerPanel').classList.add('open');
+      }
+
+      function closeDrawer() {
+        $('drawerBackdrop').classList.remove('open');
+        $('drawerPanel').classList.remove('open');
+      }
+
+      /* ------------------------------------------------------------------
+       * 8. CITY PICKER POPOVER
+       * ------------------------------------------------------------------ */
+      function openCityPicker(target) {
+        state.pickerTarget = target;
+        const pop = $('globalCityPopover');
+        const backdrop = $('cityPickerBackdrop');
+        const search = $('globalCitySearch');
+        search.value = '';
+        renderCityList('');
+
+        if (!isMobile() && target.anchorEl) {
+          const rect = target.anchorEl.getBoundingClientRect();
+          const popW = 320;
+          const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left));
+          const top = Math.min(window.innerHeight - 340, rect.bottom + 8);
+          pop.style.left = `${left}px`;
+          pop.style.top = `${Math.max(12, top)}px`;
+        }
+
+        backdrop.classList.add('open');
+        pop.classList.add('open');
+        setTimeout(() => search.focus(), 60);
+      }
+
+      function closeCityPicker() {
+        $('globalCityPopover').classList.remove('open');
+        $('cityPickerBackdrop').classList.remove('open');
+        state.pickerTarget = null;
+      }
+
+      function renderCityList(query) {
+        const list = $('globalCityList');
+        list.innerHTML = '';
+        const q = (query || '').trim().toLowerCase();
+        const allowAny = state.pickerTarget && (state.pickerTarget.mode === 'stdDest');
+
+        const filtered = CITIES.filter((c) => {
+          if (c.destOnly && !allowAny) return false;
+          if (!q) return true;
+          return c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Город не найден</div>`;
+          return;
+        }
+
+        filtered.forEach((city) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors';
+          btn.innerHTML = `
+            <span class="text-xl leading-none">${city.flag}</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">${city.name}</div>
+              <div class="text-[11px] text-slate-400 truncate">${city.country}</div>
+            </div>
+            <span class="text-xs font-bold text-slate-400 tabular-nums">${city.code}</span>
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const t = state.pickerTarget;
+            if (!t) return;
+            if (t.mode === 'stdOrigin') state.stdOrigin = city.code;
+            else if (t.mode === 'stdDest') state.stdDest = city.code;
+            else if (t.mode === 'segFrom' && state.segments[t.segIdx]) state.segments[t.segIdx].from = city.code;
+            else if (t.mode === 'segTo' && state.segments[t.segIdx]) state.segments[t.segIdx].to = city.code;
+            closeCityPicker();
+            runScan(true);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      /* ------------------------------------------------------------------
+       * 9. RANGE DATE PICKER MODAL
+       * ------------------------------------------------------------------ */
+      function openRangePicker() {
+        state.rpOpen = true;
+        state.rpDraftStartIdx = state.rangeStartIdx;
+        state.rpDraftEndIdx = state.rangeEndIdx;
+        state.rpHoverIdx = null;
+        const mIdx = HORIZON_MONTHS.findIndex((m) => m.key === ALL_DAYS[state.rangeStartIdx].monthKey);
+        state.rpViewMonthOffset = mIdx !== -1 ? Math.min(10, mIdx) : 0;
+
+        renderRangePickerModal();
+        $('rangePickerBackdrop').classList.add('open');
+        $('rangePickerModal').classList.add('open');
+      }
+
+      function closeRangePicker() {
+        state.rpOpen = false;
+        $('rangePickerBackdrop').classList.remove('open');
+        $('rangePickerModal').classList.remove('open');
+      }
+
+      function renderRangePickerModal() {
+        const sIdx = state.rpDraftEndIdx !== null
+          ? Math.min(state.rpDraftStartIdx, state.rpDraftEndIdx)
+          : Math.min(state.rpDraftStartIdx, state.rpHoverIdx ?? state.rpDraftStartIdx);
+        const eIdx = state.rpDraftEndIdx !== null
+          ? Math.max(state.rpDraftStartIdx, state.rpDraftEndIdx)
+          : Math.max(state.rpDraftStartIdx, state.rpHoverIdx ?? state.rpDraftStartIdx);
+
+        const dStart = ALL_DAYS[sIdx].date;
+        const dEnd = ALL_DAYS[eIdx].date;
+        const spanDays = eIdx - sIdx + 1;
+        $('rpDraftSummary').textContent = `${formatShortDate(dStart, true)} — ${formatShortDate(dEnd, true)} (${spanDays} дн.)`;
+
+        // Month jump strip
+        const strip = $('rpMonthJumpStrip');
+        strip.innerHTML = '';
+        HORIZON_MONTHS.forEach((m, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const act = idx === state.rpViewMonthOffset || (!isMobile() && idx === state.rpViewMonthOffset + 1);
+          btn.className = act
+            ? 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-600 text-white'
+            : 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-700';
+          btn.textContent = `${MONTHS_SHORT[m.month]} ${String(m.year).slice(-2)}`;
+          btn.addEventListener('click', () => {
+            state.rpViewMonthOffset = Math.min(isMobile() ? 11 : 10, idx);
+            renderRangePickerModal();
+          });
+          strip.appendChild(btn);
+        });
+
+        const singleMonth = isMobile();
+        const maxOffset = singleMonth ? 11 : 10;
+        if (state.rpViewMonthOffset > maxOffset) state.rpViewMonthOffset = maxOffset;
+
+        const m1 = HORIZON_MONTHS[state.rpViewMonthOffset];
+        const m2 = HORIZON_MONTHS[Math.min(11, state.rpViewMonthOffset + 1)];
+        const monthsToShow = singleMonth ? [m1] : [m1, m2];
+
+        $('rpNavLabel').textContent = singleMonth
+          ? `${MONTHS_NOM[m1.month]} ${m1.year}`
+          : `${MONTHS_NOM[m1.month]} ${m1.year} — ${MONTHS_NOM[m2.month]} ${m2.year}`;
+        $('rpPrevMonthBtn').disabled = state.rpViewMonthOffset <= 0;
+        $('rpNextMonthBtn').disabled = state.rpViewMonthOffset >= maxOffset;
+
+        const gridWrap = $('rpCalendarGrid');
+        gridWrap.innerHTML = '';
+
+        monthsToShow.forEach((mInfo) => {
+          const box = document.createElement('div');
+          box.className = 'bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-3';
+          box.innerHTML = `<div class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 mb-2.5">${MONTHS_NOM[mInfo.month]} ${mInfo.year}</div>`;
+
+          const wk = document.createElement('div');
+          wk.className = 'grid grid-cols-7 gap-1 mb-1';
+          WEEKDAYS_MON.forEach((w) => {
+            const el = document.createElement('div');
+            el.className = 'text-center text-[10px] font-semibold text-slate-400';
+            el.textContent = w;
+            wk.appendChild(el);
+          });
+          box.appendChild(wk);
+
+          const g = document.createElement('div');
+          g.className = 'grid grid-cols-7 gap-1';
+
+          const padStart = (new Date(mInfo.year, mInfo.month, 1).getDay() + 6) % 7;
+          for (let p = 0; p < padStart; p++) g.appendChild(document.createElement('div'));
+
+          const daysInMonth = new Date(mInfo.year, mInfo.month + 1, 0).getDate();
           for (let dNum = 1; dNum <= daysInMonth; dNum++) {
             const iso = `${mInfo.year}-${String(mInfo.month + 1).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
             const dayObj = ALL_DAYS.find((x) => x.iso === iso);
@@ -1960,8 +2698,10 @@
         // Theme toggle
         $('themeToggle').addEventListener('click', () => {
           const html = document.documentElement;
-          html.classList.toggle('dark');
-          html.classList.toggle('light');
+          const willBeDark = !html.classList.contains('dark');
+          html.classList.toggle('dark', willBeDark);
+          html.classList.toggle('light', !willBeDark);
+          try { localStorage.setItem('aerotrip_theme', willBeDark ? 'dark' : 'light'); } catch (_) {}
         });
 
         // Currency switcher
@@ -2226,7 +2966,19 @@
         });
       }
 
+      function applySavedTheme() {
+        let saved = 'dark';
+        try {
+          const stored = localStorage.getItem('aerotrip_theme');
+          if (stored === 'light' || stored === 'dark') saved = stored;
+        } catch (_) {}
+        const html = document.documentElement;
+        html.classList.toggle('dark', saved === 'dark');
+        html.classList.toggle('light', saved !== 'dark');
+      }
+
       function init() {
+        applySavedTheme();
         updateCurrencyUI();
         bindEvents();
         runScan(false);
