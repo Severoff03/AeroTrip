@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="at-bg" x1="3" y1="2" x2="37" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="52%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="at-arc" x1="7" y1="30" x2="29" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
+      <stop offset="65%" stop-color="#BAE6FD" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95" />
+    </linearGradient>
+    <linearGradient id="at-wing" x1="12" y1="14" x2="31" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+  </defs>
+
+  <!-- App-icon squircle background -->
+  <rect width="40" height="40" rx="10.5" fill="url(#at-bg)" />
+  <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.75" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Subtle atmospheric highlight -->
+  <ellipse cx="13" cy="9" rx="12" ry="7" fill="#FFFFFF" fill-opacity="0.09" />
+
+  <!-- Sweeping flight route arc -->
+  <path d="M8.5 29.5C13.5 31.8 22.5 29.2 28.5 20.5" stroke="url(#at-arc)" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 0" />
+
+  <!-- Origin waypoint dot (emerald accent) -->
+  <circle cx="8.5" cy="29.5" r="3.4" fill="#34D399" fill-opacity="0.28" />
+  <circle cx="8.5" cy="29.5" r="2" fill="#34D399" />
+
+  <!-- Stylized AeroTrip jet mark -->
+  <path d="M30.6 9.8C31.2 9.4 31.9 10 31.6 10.7L24.7 28.3C24.4 29 23.4 29 23 28.3L19.6 21.8L11.2 19.3C10.5 19.1 10.4 18.1 11.1 17.8L30.6 9.8Z" fill="url(#at-wing)" />
+  <!-- Inner fuselage crease for depth -->
+  <path d="M31.1 10.2L19.6 21.8L23.2 28.4C23.5 28.9 24.4 28.9 24.7 28.3L31.6 10.7C31.7 10.3 31.4 10 31.1 10.2Z" fill="#BFDBFE" fill-opacity="0.55" />
+</svg>

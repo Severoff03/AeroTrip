@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AeroTrip × Trip.com — Умный поиск авиабилетов и сложных маршрутов</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -368,10 +369,33 @@
   <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
     <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-600 to-blue-500 flex items-center justify-center text-white shadow-glow shrink-0">
-          <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] shadow-glow shrink-0 transition-transform duration-300 group-hover:scale-[1.04]">
+          <svg class="w-full h-full block" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="header-at-bg" x1="3" y1="2" x2="37" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1D4ED8" />
+                <stop offset="52%" stop-color="#2563EB" />
+                <stop offset="100%" stop-color="#0EA5E9" />
+              </linearGradient>
+              <linearGradient id="header-at-arc" x1="7" y1="30" x2="29" y2="12" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
+                <stop offset="65%" stop-color="#BAE6FD" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95" />
+              </linearGradient>
+              <linearGradient id="header-at-wing" x1="12" y1="14" x2="31" y2="27" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="100%" stop-color="#DBEAFE" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="10.5" fill="url(#header-at-bg)" />
+            <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.75" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+            <ellipse cx="13" cy="9" rx="12" ry="7" fill="#FFFFFF" fill-opacity="0.09" />
+            <path d="M8.5 29.5C13.5 31.8 22.5 29.2 28.5 20.5" stroke="url(#header-at-arc)" stroke-width="2" stroke-linecap="round" />
+            <circle cx="8.5" cy="29.5" r="3.4" fill="#34D399" fill-opacity="0.28" />
+            <circle cx="8.5" cy="29.5" r="2" fill="#34D399" />
+            <path d="M30.6 9.8C31.2 9.4 31.9 10 31.6 10.7L24.7 28.3C24.4 29 23.4 29 23 28.3L19.6 21.8L11.2 19.3C10.5 19.1 10.4 18.1 11.1 17.8L30.6 9.8Z" fill="url(#header-at-wing)" />
+            <path d="M31.1 10.2L19.6 21.8L23.2 28.4C23.5 28.9 24.4 28.9 24.7 28.3L31.6 10.7C31.7 10.3 31.4 10 31.1 10.2Z" fill="#BFDBFE" fill-opacity="0.55" />
           </svg>
         </div>
         <div class="min-w-0">
