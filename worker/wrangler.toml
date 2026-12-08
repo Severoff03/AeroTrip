@@ -1,0 +1,10 @@
+name = "aerotrip-api-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://severoff03.github.io"
+
+# Set secrets via Wrangler CLI (never commit real keys):
+#   wrangler secret put TRAVELPAYOUTS_TOKEN
+#   wrangler secret put SERPAPI_KEY

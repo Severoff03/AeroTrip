@@ -401,25 +401,20 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">AeroTrip</span>
-            <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 shrink-0">× Trip.com</span>
+            <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 shrink-0">Мультипоиск</span>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block leading-none mt-0.5">Умная матрица тарифов и сложных маршрутов</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block leading-none mt-0.5">Aviasales · Google Flights · Trip.com</p>
         </div>
       </div>
 
-      <!-- Live Sync Pill -->
-      <div class="relative group hidden md:flex items-center">
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-help">
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span id="syncStatusText">Синхронизация тарифов Trip.com • Live</span>
-        </div>
-        <div class="opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 absolute top-full left-1/2 -translate-x-1/2 mt-2 w-72 p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs leading-relaxed shadow-elevated z-50">
-          Динамический расчёт тарифов на 11 месяцев вперёд с поддержкой Multi-city / Open-jaw и прямыми ссылками для бронирования на <strong>Trip.com</strong>.
-        </div>
-      </div>
+      <!-- Live API Status / Settings Button -->
+      <button type="button" id="apiSettingsBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-900 hover:bg-brand-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 hover:border-brand-400/70 text-xs font-medium text-slate-600 dark:text-slate-300 transition-all">
+        <span class="relative flex h-2 w-2 shrink-0">
+          <span id="syncDotPing" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="syncDot" class="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
+        </span>
+        <span id="syncStatusText" class="truncate max-w-[140px] sm:max-w-none">Подключить живые цены</span>
+      </button>
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -879,12 +874,48 @@
         <span class="text-xs text-slate-500 dark:text-slate-400">Итоговая цена Trip.com</span>
         <span id="drawerTotalPrice" class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">64 200 ₽</span>
       </div>
-      <a id="drawerBookLink" href="https://www.trip.com/flights/" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-glow transition-all flex items-center justify-center gap-2">
-        <span>Перейти на Trip.com</span>
+      <a id="drawerBookLink" href="https://www.aviasales.ru/" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-sm shadow-glow transition-all flex items-center justify-center gap-2">
+        <span id="drawerBookLinkLabel">Перейти к бронированию</span>
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
       </a>
     </div>
   </aside>
+
+  <!-- ==================== LIVE API CONNECTION MODAL ==================== -->
+  <div id="apiModalBackdrop" class="modal-backdrop fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm"></div>
+  <div id="apiModal" class="modal-card fixed inset-x-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">Подключение реальных цен (API)</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Aviasales (Travelpayouts v3) и Google Flights (SerpAPI)</p>
+      </div>
+      <button type="button" id="closeApiModalBtn" aria-label="Закрыть" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto custom-scroll text-xs sm:text-sm">
+      <div class="space-y-2">
+        <label for="apiProxyInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">URL вашего Cloudflare Worker прокси</label>
+        <input id="apiProxyInput" type="url" placeholder="https://aerotrip-api-proxy.your-name.workers.dev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm outline-none focus:border-brand-500" />
+        <div id="apiTestResult" class="text-xs text-slate-500 dark:text-slate-400 min-h-[18px]"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="saveApiProxyBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-display font-semibold text-xs sm:text-sm shadow-glow transition-all">Проверить и сохранить</button>
+        <button type="button" id="clearApiProxyBtn" class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm transition-all">Отключить</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div class="font-display font-bold text-slate-900 dark:text-white">Как подключить бесплатно за 3 минуты:</div>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>Получите бесплатный API-токен на <strong>travelpayouts.com</strong> (Aviasales) и/или ключ на <strong>serpapi.com</strong> (Google Flights, 100 поисков/мес).</li>
+          <li>В папке <code>worker/</code> этого репозитория выполните <code>npx wrangler deploy</code> и добавьте секрет: <code>npx wrangler secret put TRAVELPAYOUTS_TOKEN</code> (и/или <code>SERPAPI_KEY</code>).</li>
+          <li>Вставьте полученный <code>https://...workers.dev</code> адрес в поле выше.</li>
+        </ol>
+        <p class="text-[11px] text-slate-400">Ключи хранятся только в секретах Cloudflare Worker и никогда не попадают в браузер или GitHub.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== JAVASCRIPT ENGINE ==================== -->
   <script>
@@ -939,17 +970,22 @@
       const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
       const WEEKDAYS_MON = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-      // 11-Month Planning Horizon: Dec 7, 2026 -> Nov 30, 2027
-      const HORIZON_START = new Date(2026, 11, 7);
+      // Optional default Cloudflare Worker URL (can also be set in UI -> localStorage)
+      const DEFAULT_PROXY_URL = '';
+
+      // 11-Month Planning Horizon from today
+      const HORIZON_START = new Date();
+      HORIZON_START.setHours(0, 0, 0, 0);
       const HORIZON_MONTHS = [];
       for (let i = 0; i < 12; i++) {
-        const d = new Date(2026, 11 + i, 1);
+        const d = new Date(HORIZON_START.getFullYear(), HORIZON_START.getMonth() + i, 1);
         HORIZON_MONTHS.push({ year: d.getFullYear(), month: d.getMonth(), key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` });
       }
 
       const ALL_DAYS = [];
       {
-        const end = new Date(2027, 10, 30);
+        const lastM = HORIZON_MONTHS[HORIZON_MONTHS.length - 1];
+        const end = new Date(lastM.year, lastM.month + 1, 0);
         const cur = new Date(HORIZON_START);
         let idx = 0;
         while (cur <= end) {
@@ -988,6 +1024,18 @@
       /* ------------------------------------------------------------------
        * 2. APPLICATION STATE
        * ------------------------------------------------------------------ */
+      function isValidProxyUrl(raw) {
+        return /^https:\/\/[a-z0-9.-]+(:\d+)?(\/.*)?$/i.test(raw) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(raw);
+      }
+
+      function loadSavedProxyUrl() {
+        try {
+          const saved = (localStorage.getItem('aerotrip_proxy_url') || '').trim().replace(/\/+$/, '');
+          if (saved && isValidProxyUrl(saved)) return saved;
+        } catch (_) {}
+        return DEFAULT_PROXY_URL;
+      }
+
       const state = {
         currency: 'RUB',
         tripType: 'multicity', // 'roundtrip' | 'oneway' | 'multicity'
@@ -998,9 +1046,9 @@
         multiFlex: 2, // ± nights flexibility for multicity vacation range
         segments: JSON.parse(JSON.stringify(MULTI_PRESETS.japan)),
 
-        rangeStartIdx: 3,  // 10 Dec 2026
-        rangeEndIdx: 65,   // 10 Feb 2027
-        selectedDayIdx: 11,
+        rangeStartIdx: Math.min(3, ALL_DAYS.length - 1),
+        rangeEndIdx: Math.min(65, ALL_DAYS.length - 1),
+        selectedDayIdx: Math.min(11, ALL_DAYS.length - 1),
 
         activeTab: 'chart', // 'chart' | 'calendar' | 'matrix'
         calViewMonthOffset: 0, // 0..10 (or 0..11 on mobile)
@@ -1022,37 +1070,61 @@
         filter: 'all',
         sort: 'cheapest',
 
-        // Computed caches
-        dayPrices: [],         // min price across duration range for each day
-        dayBestDurations: [],  // optimal duration (nights) for each day
+        // Live API state (never fabricates fake prices)
+        proxyUrl: loadSavedProxyUrl(),
+        providers: { travelpayouts: false, serpapi: false },
+        loadingCalendar: false,
+        loadingFlights: false,
+        calendarSource: '',
+        flightsSources: [],
+        lastApiError: '',
+        scanNonce: 0,
+        flightsNonce: 0,
+
+        // Real API caches (null = no real data available for that day)
+        dayPrices: new Array(ALL_DAYS.length).fill(null),
+        dayBestDurations: new Array(ALL_DAYS.length).fill(null),
+        dayMeta: new Array(ALL_DAYS.length).fill(null),
         currentFlights: []
       };
 
       /* ------------------------------------------------------------------
-       * 3. UTILITY FUNCTIONS
+       * 3. UTILITY FUNCTIONS & MULTI-SOURCE DEEP LINKS
        * ------------------------------------------------------------------ */
       const $ = (id) => document.getElementById(id);
       const isMobile = () => window.innerWidth < 768;
 
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeHttpsUrl(url, fallback = 'https://www.aviasales.ru/') {
+        if (typeof url === 'string' && /^https:\/\//i.test(url.trim())) {
+          try {
+            const parsed = new URL(url.trim());
+            if (parsed.protocol === 'https:') {
+              return escapeHtml(parsed.toString());
+            }
+          } catch (_) {}
+        }
+        return escapeHtml(fallback);
+      }
+
       function getCity(code) {
-        return CITIES.find((c) => c.code === code) || CITIES[0];
+        return CITIES.find((c) => c.code === code) || { code: code || 'MOW', name: code || 'Город', country: '', flag: '✈️' };
       }
 
-      function hashStr(str) {
-        let h = 2166136261;
-        for (let i = 0; i < str.length; i++) {
-          h ^= str.charCodeAt(i);
-          h = Math.imul(h, 16777619);
+      function formatPrice(amount, compact = false) {
+        if (amount === null || amount === undefined || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+          return '—';
         }
-        return (h >>> 0) / 4294967295;
-      }
-
-      function formatPrice(rubAmount, compact = false) {
-        const cfg = CURRENCIES[state.currency];
-        let val = Math.round(rubAmount * cfg.rate);
-        if (state.currency === 'RUB') {
-          val = Math.round(val / 100) * 100;
-        }
+        const cfg = CURRENCIES[state.currency] || CURRENCIES.RUB;
+        const val = Math.round(Number(amount));
         if (compact && state.currency === 'RUB' && val >= 1000) {
           return `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}к ₽`;
         }
@@ -1065,6 +1137,14 @@
         return withYear ? `${base} ${date.getFullYear()}` : base;
       }
 
+      function formatDurationMin(mins) {
+        const m = Number(mins) || 0;
+        if (m <= 0) return '—';
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        return h > 0 ? `${h}ч ${r}м` : `${r}м`;
+      }
+
       function addDays(date, days) {
         const d = new Date(date);
         d.setDate(d.getDate() + days);
@@ -1075,6 +1155,10 @@
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       }
 
+      function formatDdMm(date) {
+        return `${String(date.getDate()).padStart(2, '0')}${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+
       function pluralNights(n) {
         const abs = Math.abs(n) % 100;
         const n1 = abs % 10;
@@ -1082,12 +1166,6 @@
         if (n1 > 1 && n1 < 5) return `${n} ночи`;
         if (n1 === 1) return `${n} ночь`;
         return `${n} ночей`;
-      }
-
-      function getTotalTripNights() {
-        if (state.tripType === 'oneway') return 0;
-        if (state.tripType === 'roundtrip') return state.durationMin;
-        return state.segments.slice(0, -1).reduce((sum, s) => sum + (s.stayAfter || 0), 0);
       }
 
       function getDurationRangeBounds() {
@@ -1107,14 +1185,12 @@
 
       function getSelectedDayDuration(dayIdx = state.selectedDayIdx) {
         if (state.tripType === 'oneway') return 0;
-        return state.dayBestDurations[dayIdx] ?? getDurationRangeBounds().min;
-      }
-
-      function getRouteSignature() {
+        const stored = state.dayBestDurations[dayIdx];
+        if (stored !== null && stored !== undefined) return stored;
         if (state.tripType === 'multicity') {
-          return 'MC:' + state.segments.map((s) => `${s.from}-${s.to}(${s.stayAfter})`).join('|') + `:f${state.multiFlex}`;
+          return state.segments.slice(0, -1).reduce((sum, s) => sum + (s.stayAfter || 0), 0);
         }
-        return `${state.tripType}:${state.stdOrigin}-${state.stdDest}:${state.durationMin}-${state.durationMax}`;
+        return getDurationRangeBounds().min;
       }
 
       function getRouteDisplayString() {
@@ -1126,217 +1202,39 @@
           : `${state.stdOrigin} → ${state.stdDest}`;
       }
 
-      function getSegmentBaseRub(fromCode, toCode) {
-        const from = getCity(fromCode);
-        const to = getCity(toCode);
-        if (from.code === to.code) return 9500;
-        const base = Math.max(from.baseFare, to.baseFare) + Math.min(from.baseFare, to.baseFare) * 0.25;
-        return Math.max(9800, Math.round(base));
-      }
+      function buildSelectedItineraryLegs(dayIdx = state.selectedDayIdx, durationOverride = null) {
+        const dayObj = ALL_DAYS[dayIdx] || ALL_DAYS[0];
+        const optDur = durationOverride !== null ? durationOverride : getSelectedDayDuration(dayObj.idx);
 
-      function getSeasonalMultiplier(date) {
-        const m = date.getMonth();
-        const d = date.getDate();
-        // New Year peak
-        if ((m === 11 && d >= 23) || (m === 0 && d <= 10)) return 1.38;
-        // Mid-January - March low season
-        if (m === 0 || m === 1) return 0.82;
-        if (m === 2) return 0.88;
-        // Sakura / Spring
-        if (m === 3) return 1.12;
-        // May holidays
-        if (m === 4 && d <= 12) return 1.22;
-        if (m === 4) return 0.96;
-        // Summer peak
-        if (m === 5) return 1.14;
-        if (m === 6 || m === 7) return 1.27;
-        // Autumn velvet
-        if (m === 8) return 0.98;
-        if (m === 9) return 0.92;
-        // November low season
-        if (m === 10) return 0.79;
-        // Early Dec
-        return 0.91;
-      }
-
-      function computePriceForDay(dayObj, durationOverride = null) {
-        const sig = getRouteSignature();
-        let baseTotal = 0;
-        const dur = durationOverride !== null ? durationOverride : getDurationRangeBounds().min;
-
-        if (state.tripType === 'multicity') {
-          state.segments.forEach((seg) => {
-            baseTotal += getSegmentBaseRub(seg.from, seg.to);
-          });
-          // Open-jaw / multi-city bundle efficiency + slight return-day sensitivity
-          baseTotal *= 0.88;
-        } else if (state.tripType === 'roundtrip') {
-          baseTotal = getSegmentBaseRub(state.stdOrigin, state.stdDest) * 1.76;
-          if (dur <= 4) baseTotal *= 1.07;
-          else if (dur >= 9 && dur <= 15) baseTotal *= 0.95;
-        } else {
-          baseTotal = getSegmentBaseRub(state.stdOrigin, state.stdDest);
+        if (state.tripType === 'oneway') {
+          const to = state.stdDest === 'ANY' ? 'IST' : state.stdDest;
+          return [{ from: state.stdOrigin, to, date: dayObj.date, stayAfter: 0 }];
         }
 
-        const season = getSeasonalMultiplier(dayObj.date);
-        // Day of week factor: Tue(2)/Wed(3) cheapest, Fri(5)/Sat(6)/Sun(0) pricier
-        const dowFactors = [1.09, 0.97, 0.89, 0.90, 0.98, 1.12, 1.11];
-        const dowFactor = dowFactors[dayObj.dow];
-
-        // Return day-of-week factor when trip has duration
-        let retDowFactor = 1.0;
-        if (dur > 0) {
-          const retDow = (dayObj.dow + dur) % 7;
-          retDowFactor = 0.94 + (dowFactors[retDow] - 0.89) * 0.45;
-        }
-
-        // Deterministic micro-fluctuation per departure date + duration
-        const noise = 0.88 + hashStr(`${sig}:${dayObj.iso}:d${dur}`) * 0.24;
-
-        // Occasional flash deal (~8% of combos)
-        const flashSeed = hashStr(`flash:${sig}:${dayObj.iso}:d${dur}`);
-        const flashFactor = flashSeed < 0.08 ? 0.84 : 1.0;
-
-        return Math.max(7900, Math.round((baseTotal * season * dowFactor * retDowFactor * noise * flashFactor) / 100) * 100);
-      }
-
-      /* ------------------------------------------------------------------
-       * 4. COMPUTE HORIZON PRICES & FLIGHTS
-       * ------------------------------------------------------------------ */
-      function computeAllPrices() {
-        const bounds = getDurationRangeBounds();
-        state.dayPrices = [];
-        state.dayBestDurations = [];
-
-        ALL_DAYS.forEach((dayObj) => {
-          if (bounds.min === bounds.max) {
-            state.dayPrices.push(computePriceForDay(dayObj, bounds.min));
-            state.dayBestDurations.push(bounds.min);
-            return;
-          }
-          let bestPrice = Infinity;
-          let bestDur = bounds.min;
-          for (let d = bounds.min; d <= bounds.max; d++) {
-            const p = computePriceForDay(dayObj, d);
-            if (p < bestPrice) {
-              bestPrice = p;
-              bestDur = d;
-            }
-          }
-          state.dayPrices.push(bestPrice);
-          state.dayBestDurations.push(bestDur);
-        });
-      }
-
-      function getRangeSlice() {
-        const start = Math.max(0, Math.min(state.rangeStartIdx, state.rangeEndIdx));
-        const end = Math.min(ALL_DAYS.length - 1, Math.max(state.rangeStartIdx, state.rangeEndIdx));
-        const items = [];
-        for (let i = start; i <= end; i++) {
-          items.push({ day: ALL_DAYS[i], price: state.dayPrices[i], bestDuration: state.dayBestDurations[i] });
-        }
-        return items;
-      }
-
-      function generateFlightsForSelectedDay() {
-        const dayObj = ALL_DAYS[state.selectedDayIdx] || ALL_DAYS[0];
-        const basePrice = state.dayPrices[dayObj.idx] || 45000;
-        const optDur = getSelectedDayDuration(dayObj.idx);
-        const sig = getRouteSignature();
-
-        let rawLegs;
-        if (state.tripType === 'multicity') {
-          const baseTotal = state.segments.slice(0, -1).reduce((s, seg) => s + (seg.stayAfter || 0), 0);
-          const diff = optDur - baseTotal;
-          rawLegs = state.segments.map((s, idx) => ({
-            from: s.from,
-            to: s.to,
-            stayAfter: idx === 0 ? Math.max(1, (s.stayAfter || 1) + diff) : s.stayAfter
-          }));
-        } else if (state.tripType === 'roundtrip') {
-          rawLegs = [
-            { from: state.stdOrigin, to: state.stdDest, stayAfter: optDur },
-            { from: state.stdDest, to: state.stdOrigin, stayAfter: 0 }
+        if (state.tripType === 'roundtrip') {
+          const to = state.stdDest === 'ANY' ? 'IST' : state.stdDest;
+          return [
+            { from: state.stdOrigin, to, date: dayObj.date, stayAfter: optDur },
+            { from: to, to: state.stdOrigin, date: addDays(dayObj.date, optDur), stayAfter: 0 }
           ];
-        } else {
-          rawLegs = [{ from: state.stdOrigin, to: state.stdDest, stayAfter: 0 }];
         }
 
-        const flights = [];
-        const count = 6;
-
-        for (let i = 0; i < count; i++) {
-          const seed = hashStr(`${sig}:${dayObj.iso}:flight:${i}`);
-          const airline = AIRLINES[Math.floor(seed * AIRLINES.length)];
-          const isDirect = i === 1 || (i === 3 && seed > 0.35);
-          const hasBaggage = i !== 0 || seed > 0.45;
-          const isNight = i % 2 === 1;
-
-          const priceMult = i === 0 ? 1.0 : 1.03 + i * 0.055 + (isDirect ? 0.08 : 0) + (hasBaggage ? 0.04 : 0);
-          const price = Math.round((basePrice * priceMult) / 100) * 100;
-
-          let offsetDays = 0;
-          let totalFlightMinutes = 0;
-
-          const legs = rawLegs.map((leg, legIdx) => {
-            const legDate = addDays(dayObj.date, offsetDays);
-            offsetDays += leg.stayAfter || 0;
-
-            const legSeed = hashStr(`${sig}:${dayObj.iso}:${i}:leg:${legIdx}`);
-            const depHour = isNight ? (20 + Math.floor(legSeed * 4)) % 24 : 7 + Math.floor(legSeed * 11);
-            const depMin = Math.floor(hashStr(`m:${i}:${legIdx}`) * 12) * 5;
-
-            const baseDur = getSegmentBaseRub(leg.from, leg.to) > 25000 ? 580 : 260;
-            const stops = isDirect ? 0 : 1;
-            const stopDur = stops ? 95 + Math.floor(legSeed * 150) : 0;
-            const durMin = baseDur + stopDur + Math.floor((legSeed - 0.5) * 60);
-            totalFlightMinutes += durMin;
-
-            const arrTotalMin = depHour * 60 + depMin + durMin;
-            const arrDayPlus = Math.floor(arrTotalMin / 1440);
-            const arrHour = Math.floor((arrTotalMin % 1440) / 60);
-            const arrMin = arrTotalMin % 60;
-
-            const pad = (n) => String(n).padStart(2, '0');
-            const HUB_NAMES = {
-              PEK: 'Пекин', CAN: 'Гуанчжоу', IST: 'Стамбул', DXB: 'Дубай',
-              DOH: 'Доха', AUH: 'Абу-Даби', SVO: 'Москва', HND: 'Токио'
-            };
-            const stopHub = stops ? airline.hub : null;
-            return {
-              from: leg.from,
-              to: leg.to === 'ANY' ? 'IST' : leg.to,
-              stayAfter: leg.stayAfter || 0,
-              date: legDate,
-              depTime: `${pad(depHour)}:${pad(depMin)}`,
-              arrTime: `${pad(arrHour)}:${pad(arrMin)}`,
-              arrDayPlus,
-              durMin,
-              durText: `${Math.floor(durMin / 60)}ч ${durMin % 60}м`,
-              stops,
-              stopHub,
-              stopHubName: stopHub ? (HUB_NAMES[stopHub] || stopHub) : null,
-              stopDur,
-              stopDurText: stops ? `${Math.floor(stopDur / 60)}ч ${stopDur % 60}м` : '',
-              flightNo: `${airline.code}-${110 + Math.floor(legSeed * 820)}`
-            };
-          });
-
-          flights.push({
-            id: `fl-${dayObj.idx}-${i}`,
-            airline,
-            price,
-            isDirect,
-            hasBaggage,
-            isNight,
-            totalFlightMinutes,
-            optDur,
-            legs,
-            badge: i === 0 ? 'Самый дешёвый' : (isDirect ? 'Быстрый' : (i === 2 ? 'Оптимальный' : null))
-          });
-        }
-
-        state.currentFlights = flights;
+        const baseTotal = state.segments.slice(0, -1).reduce((s, seg) => s + (seg.stayAfter || 0), 0);
+        const diff = optDur - baseTotal;
+        let offset = 0;
+        return state.segments.map((seg, idx) => {
+          const legDate = addDays(dayObj.date, offset);
+          const stay = idx < state.segments.length - 1
+            ? (idx === 0 ? Math.max(1, (seg.stayAfter || 1) + diff) : (seg.stayAfter || 0))
+            : 0;
+          offset += stay;
+          return {
+            from: seg.from,
+            to: seg.to === 'ANY' ? 'IST' : seg.to,
+            date: legDate,
+            stayAfter: stay
+          };
+        });
       }
 
       function buildSingleLegTripUrl(leg) {
@@ -1357,17 +1255,11 @@
         return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
       }
 
-      function buildTripComUrl(flight) {
-        if (!flight || !flight.legs || !flight.legs.length) {
-          return 'https://www.trip.com/flights/';
-        }
-        const legs = flight.legs;
-        const curr = state.currency;
-
+      function buildTripComUrl(legs) {
+        if (!legs || !legs.length) return 'https://www.trip.com/flights/';
         if (state.tripType === 'oneway' || legs.length === 1) {
           return buildSingleLegTripUrl(legs[0]);
         }
-
         if (state.tripType === 'roundtrip' && legs.length === 2 && legs[0].from === legs[1].to && legs[0].to === legs[1].from) {
           const params = new URLSearchParams({
             dcity: legs[0].from.toLowerCase(),
@@ -1379,27 +1271,210 @@
             lowpricesource: 'searchform',
             quantity: '1',
             searchboxarg: 't',
-            curr
+            curr: state.currency
           });
           return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
         }
-
-        // Multi-city / Open-jaw (mt)
-        const dcity = legs.map((l) => l.from.toLowerCase()).join(',');
-        const acity = legs.map((l) => (l.to === 'ANY' ? 'ist' : l.to.toLowerCase())).join(',');
-        const ddate = legs.map((l) => formatIso(l.date)).join(',');
         const params = new URLSearchParams({
-          dcity,
-          acity,
-          ddate,
+          dcity: legs.map((l) => l.from.toLowerCase()).join(','),
+          acity: legs.map((l) => (l.to === 'ANY' ? 'ist' : l.to.toLowerCase())).join(','),
+          ddate: legs.map((l) => formatIso(l.date)).join(','),
           triptype: 'mt',
           class: 'y',
           lowpricesource: 'searchform',
           quantity: '1',
           searchboxarg: 't',
-          curr
+          curr: state.currency
         });
         return `https://www.trip.com/flights/showfarefirst?${params.toString()}`;
+      }
+
+      function buildAviasalesUrl(legs) {
+        if (!legs || !legs.length) return 'https://www.aviasales.ru/';
+        if (legs.length === 1) {
+          return `https://www.aviasales.ru/search/${legs[0].from}${formatDdMm(legs[0].date)}${legs[0].to}1`;
+        }
+        if (state.tripType === 'roundtrip' && legs.length === 2 && legs[0].from === legs[1].to && legs[0].to === legs[1].from) {
+          return `https://www.aviasales.ru/search/${legs[0].from}${formatDdMm(legs[0].date)}${legs[0].to}${formatDdMm(legs[1].date)}1`;
+        }
+        const routePart = legs.map((l) => `${l.from}${formatDdMm(l.date)}${l.to}`).join('-');
+        return `https://www.aviasales.ru/search/${routePart}1`;
+      }
+
+      function buildSingleLegAviasalesUrl(leg) {
+        return `https://www.aviasales.ru/search/${leg.from}${formatDdMm(leg.date)}${leg.to}1`;
+      }
+
+      function buildGoogleFlightsUrl(legs) {
+        if (!legs || !legs.length) return 'https://www.google.com/travel/flights';
+        const parts = legs.map((l) => `${l.from} to ${l.to} on ${formatIso(l.date)}`);
+        const q = `Flights from ${parts.join(' and ')}`;
+        const params = new URLSearchParams({ hl: 'ru', curr: state.currency, q });
+        return `https://www.google.com/travel/flights?${params.toString()}`;
+      }
+
+      /* ------------------------------------------------------------------
+       * 4. LIVE API CLIENT (NO FAKE / SYNTHETIC PRICES)
+       * ------------------------------------------------------------------ */
+      function getRangeSlice() {
+        const start = Math.max(0, Math.min(state.rangeStartIdx, state.rangeEndIdx));
+        const end = Math.min(ALL_DAYS.length - 1, Math.max(state.rangeStartIdx, state.rangeEndIdx));
+        const items = [];
+        for (let i = start; i <= end; i++) {
+          items.push({ day: ALL_DAYS[i], price: state.dayPrices[i], bestDuration: getSelectedDayDuration(i) });
+        }
+        return items;
+      }
+
+      function updateApiStatusPill() {
+        const dot = $('syncDot');
+        const ping = $('syncDotPing');
+        const txt = $('syncStatusText');
+        if (!dot || !txt) return;
+
+        if (!state.proxyUrl) {
+          dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-amber-400';
+          if (ping) ping.classList.add('hidden');
+          txt.textContent = 'Подключить живые цены (API)';
+          return;
+        }
+
+        if (state.loadingCalendar || state.loadingFlights) {
+          dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-brand-500';
+          if (ping) ping.classList.remove('hidden');
+          txt.textContent = 'Загружаем актуальные цены…';
+          return;
+        }
+
+        if (state.lastApiError) {
+          dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-rose-500';
+          if (ping) ping.classList.add('hidden');
+          txt.textContent = 'Ошибка API · Настроить';
+          return;
+        }
+
+        dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500';
+        if (ping) ping.classList.remove('hidden');
+        const activeList = [];
+        if (state.providers.travelpayouts) activeList.push('Aviasales');
+        if (state.providers.serpapi) activeList.push('Google Flights');
+        txt.textContent = activeList.length
+          ? `Реальные цены • ${activeList.join(' + ')}`
+          : 'API подключён • Live';
+      }
+
+      async function checkProxyHealth(baseUrl) {
+        const res = await fetch(`${baseUrl}/api/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data?.ok) throw new Error('Некорректный ответ прокси');
+        return data;
+      }
+
+      async function fetchLiveCalendar() {
+        state.dayPrices = new Array(ALL_DAYS.length).fill(null);
+        state.dayBestDurations = new Array(ALL_DAYS.length).fill(null);
+        state.dayMeta = new Array(ALL_DAYS.length).fill(null);
+        state.calendarSource = '';
+
+        if (!state.proxyUrl) return;
+
+        const nonce = ++state.scanNonce;
+        state.loadingCalendar = true;
+        state.lastApiError = '';
+        updateApiStatusPill();
+
+        try {
+          const slice = getRangeSlice();
+          const months = [...new Set(slice.map((s) => s.day.monthKey))].slice(0, 4);
+          const params = new URLSearchParams({
+            tripType: state.tripType,
+            currency: state.currency,
+            months: months.join(',')
+          });
+          if (state.tripType === 'multicity') {
+            params.set('segments', JSON.stringify(state.segments));
+          } else {
+            params.set('origin', state.stdOrigin);
+            params.set('destination', state.stdDest === 'ANY' ? 'IST' : state.stdDest);
+          }
+
+          const res = await fetch(`${state.proxyUrl}/api/calendar?${params.toString()}`);
+          if (nonce !== state.scanNonce) return;
+          const data = await res.json();
+          if (!res.ok || !data?.ok) {
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+
+          state.calendarSource = data.source || 'Aviasales API';
+          const daysMap = data.days || {};
+          ALL_DAYS.forEach((dObj) => {
+            const entry = daysMap[dObj.iso];
+            if (entry && Number(entry.price) > 0) {
+              state.dayPrices[dObj.idx] = Number(entry.price);
+              state.dayMeta[dObj.idx] = entry;
+              if (entry.returnAt && state.tripType === 'roundtrip') {
+                const diffDays = Math.round((new Date(`${entry.returnAt}T00:00:00`) - dObj.date) / 86400000);
+                if (diffDays > 0 && diffDays <= 45) state.dayBestDurations[dObj.idx] = diffDays;
+              }
+            }
+          });
+        } catch (err) {
+          if (nonce === state.scanNonce) {
+            state.lastApiError = err.message || 'Не удалось загрузить календарь цен';
+          }
+        } finally {
+          if (nonce === state.scanNonce) {
+            state.loadingCalendar = false;
+            updateApiStatusPill();
+          }
+        }
+      }
+
+      async function fetchLiveFlights() {
+        state.currentFlights = [];
+        state.flightsSources = [];
+
+        if (!state.proxyUrl) {
+          renderFlights();
+          return;
+        }
+
+        const nonce = ++state.flightsNonce;
+        state.loadingFlights = true;
+        state.lastApiError = '';
+        updateApiStatusPill();
+        renderFlights();
+
+        try {
+          const legs = buildSelectedItineraryLegs();
+          const params = new URLSearchParams({
+            tripType: state.tripType,
+            currency: state.currency,
+            legs: JSON.stringify(legs.map((l) => ({ from: l.from, to: l.to, date: formatIso(l.date) })))
+          });
+
+          const res = await fetch(`${state.proxyUrl}/api/flights?${params.toString()}`);
+          if (nonce !== state.flightsNonce) return;
+          const data = await res.json();
+          if (!res.ok || !data?.ok) {
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+
+          state.flightsSources = Array.isArray(data.sourcesUsed) ? data.sourcesUsed : [];
+          state.currentFlights = Array.isArray(data.flights) ? data.flights : [];
+        } catch (err) {
+          if (nonce === state.flightsNonce) {
+            state.lastApiError = err.message || 'Не удалось загрузить рейсы';
+            state.currentFlights = [];
+          }
+        } finally {
+          if (nonce === state.flightsNonce) {
+            state.loadingFlights = false;
+            updateApiStatusPill();
+            renderFlights();
+          }
+        }
       }
 
       /* ------------------------------------------------------------------
@@ -1619,46 +1694,66 @@
         const slice = getRangeSlice();
         if (!slice.length) return;
 
-        let best = slice[0];
+        const priced = slice.filter((item) => item.price !== null && item.price > 0);
+        const selDay = ALL_DAYS[state.selectedDayIdx] || slice[0].day;
+        const selNights = getSelectedDayDuration(selDay.idx);
+        const selPrice = state.dayPrices[selDay.idx];
+
+        if (selNights > 0) {
+          const priceSuffix = selPrice ? ` · ${formatPrice(selPrice, true)}` : '';
+          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date)} — ${formatShortDate(addDays(selDay.date, selNights))} (${pluralNights(selNights)})${priceSuffix}`;
+        } else {
+          const priceSuffix = selPrice ? ` · ${formatPrice(selPrice, true)}` : '';
+          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date, true)}${priceSuffix}`;
+        }
+
+        if (!priced.length) {
+          $('spotlightPrice').textContent = state.proxyUrl
+            ? (state.loadingCalendar ? 'Загрузка…' : 'Нет данных в диапазоне')
+            : getRouteDisplayString();
+          $('spotlightSavings').textContent = state.proxyUrl
+            ? (state.lastApiError ? 'Ошибка API' : 'Только реальные тарифы')
+            : 'Без выдуманных цен · Прямой поиск';
+
+          if (selNights > 0) {
+            $('spotlightDates').textContent = `Выбрано: ${formatShortDate(selDay.date)} — ${formatShortDate(addDays(selDay.date, selNights))} (${pluralNights(selNights)})`;
+          } else {
+            $('spotlightDates').textContent = `Выбрана дата вылета: ${formatShortDate(selDay.date, true)}`;
+          }
+          $('spotlightRoute').textContent = state.proxyUrl
+            ? `${getRouteDisplayString()} • ${state.calendarSource || 'Проверьте билеты на конкретную дату ниже'}`
+            : 'Подключите бесплатный API (Aviasales / Google Flights) для живых цен или откройте реальный поиск ниже';
+          $('spotlightJumpBtn').dataset.bestIdx = selDay.idx;
+          return;
+        }
+
+        let best = priced[0];
         let sum = 0;
-        slice.forEach((item) => {
+        priced.forEach((item) => {
           sum += item.price;
           if (item.price < best.price) best = item;
         });
-        const avg = sum / slice.length;
-        const pct = Math.max(4, Math.round((1 - best.price / avg) * 100));
+        const avg = sum / priced.length;
+        const pct = Math.max(1, Math.round((1 - best.price / avg) * 100));
 
         $('spotlightPrice').textContent = formatPrice(best.price);
-        $('spotlightSavings').textContent = `На ${pct}% дешевле средней`;
+        $('spotlightSavings').textContent = pct >= 3 ? `На ${pct}% дешевле средней` : 'Лучшая реальная цена';
 
-        const bounds = getDurationRangeBounds();
         const bestNights = best.bestDuration;
         if (bestNights > 0) {
           const endDate = addDays(best.day.date, bestNights);
-          const rangeNote = bounds.min !== bounds.max ? ` · оптимум из ${bounds.min}–${bounds.max}` : '';
-          $('spotlightDates').textContent = `Старт ${formatShortDate(best.day.date)} — Финиш ${formatShortDate(endDate)} (${pluralNights(bestNights)}${rangeNote})`;
+          $('spotlightDates').textContent = `Старт ${formatShortDate(best.day.date)} — Финиш ${formatShortDate(endDate)} (${pluralNights(bestNights)})`;
         } else {
           $('spotlightDates').textContent = `Вылет ${formatShortDate(best.day.date, true)}`;
         }
-        $('spotlightRoute').textContent = `${getRouteDisplayString()} • Лучшая связка Trip.com`;
+        $('spotlightRoute').textContent = `${getRouteDisplayString()} • ${state.calendarSource || 'Реальные данные API'}`;
         $('spotlightJumpBtn').dataset.bestIdx = best.day.idx;
-
-        // Selected summary
-        const selDay = ALL_DAYS[state.selectedDayIdx] || best.day;
-        const selNights = getSelectedDayDuration(selDay.idx);
-        const selPrice = state.dayPrices[selDay.idx];
-        if (selNights > 0) {
-          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date)} — ${formatShortDate(addDays(selDay.date, selNights))} (${pluralNights(selNights)}) · ${formatPrice(selPrice, true)}`;
-        } else {
-          $('selectedDateSummary').textContent = `${formatShortDate(selDay.date, true)} · ${formatPrice(selPrice, true)}`;
-        }
       }
 
       function renderMonthPriceStrip() {
         const container = $('monthPriceStrip');
         container.innerHTML = '';
 
-        // Compute min price per month
         const monthStats = HORIZON_MONTHS.map((mInfo, mIdx) => {
           let minP = Infinity;
           let firstIdx = -1;
@@ -1667,17 +1762,19 @@
             if (d.monthKey === mInfo.key) {
               if (firstIdx === -1) firstIdx = d.idx;
               lastIdx = d.idx;
-              if (state.dayPrices[d.idx] < minP) minP = state.dayPrices[d.idx];
+              const p = state.dayPrices[d.idx];
+              if (p !== null && p > 0 && p < minP) minP = p;
             }
           });
-          return { ...mInfo, mIdx, minP, firstIdx, lastIdx };
+          return { ...mInfo, mIdx, minP: Number.isFinite(minP) ? minP : null, firstIdx, lastIdx };
         });
 
-        const globalMin = Math.min(...monthStats.map((m) => m.minP));
+        const validMins = monthStats.map((m) => m.minP).filter((p) => p !== null);
+        const globalMin = validMins.length ? Math.min(...validMins) : null;
 
         monthStats.forEach((m) => {
           const overlapsRange = m.lastIdx >= state.rangeStartIdx && m.firstIdx <= state.rangeEndIdx;
-          const isCheapestMonth = m.minP === globalMin;
+          const isCheapestMonth = globalMin !== null && m.minP === globalMin;
 
           const card = document.createElement('button');
           card.type = 'button';
@@ -1691,7 +1788,7 @@
           card.innerHTML = `
             <div class="flex items-center justify-between gap-1">
               <span class="text-[11px] font-bold uppercase tracking-wide ${overlapsRange ? 'text-brand-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}">${MONTHS_SHORT[m.month]} ${String(m.year).slice(-2)}</span>
-              ${isCheapestMonth ? '<span class="w-2 h-2 rounded-full bg-emerald-500" title="Самый выгодный месяц года"></span>' : ''}
+              ${isCheapestMonth ? '<span class="w-2 h-2 rounded-full bg-emerald-500" title="Самый выгодный месяц"></span>' : ''}
             </div>
             <div class="font-display font-bold text-xs sm:text-sm tabular-nums mt-1 ${isCheapestMonth ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100'}">${formatPrice(m.minP, true)}</div>
           `;
@@ -1701,14 +1798,12 @@
             if (state.activeTab === 'calendar') {
               renderCalendar();
             } else {
-              // Ensure month is inside range or jump to it
               if (!overlapsRange) {
                 state.rangeStartIdx = m.firstIdx;
                 state.rangeEndIdx = m.lastIdx;
-                selectBestInRange();
-                renderAllViews();
+                state.selectedDayIdx = m.firstIdx;
+                runScan(true);
               } else {
-                // Scroll chart to that month
                 const barEl = document.querySelector(`[data-bar-idx="${m.firstIdx}"]`);
                 if (barEl) barEl.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
               }
@@ -1718,9 +1813,9 @@
           card.addEventListener('dblclick', () => {
             state.rangeStartIdx = m.firstIdx;
             state.rangeEndIdx = m.lastIdx;
+            state.selectedDayIdx = m.firstIdx;
             state.calViewMonthOffset = Math.min(10, m.mIdx);
-            selectBestInRange();
-            renderAllViews();
+            runScan(true);
           });
 
           container.appendChild(card);
@@ -1735,17 +1830,17 @@
 
         if (!slice.length) return;
 
-        const sortedPrices = slice.map((s) => s.price).sort((a, b) => a - b);
-        const minP = sortedPrices[0];
-        const maxP = sortedPrices[sortedPrices.length - 1];
-        const top15Threshold = sortedPrices[Math.max(0, Math.floor(sortedPrices.length * 0.15))];
+        const validPrices = slice.map((s) => s.price).filter((p) => p !== null && p > 0).sort((a, b) => a - b);
+        const hasPrices = validPrices.length > 0;
+        const minP = hasPrices ? validPrices[0] : 0;
+        const maxP = hasPrices ? validPrices[validPrices.length - 1] : 1;
+        const top15Threshold = hasPrices ? validPrices[Math.max(0, Math.floor(validPrices.length * 0.15))] : -1;
         const span = Math.max(1, maxP - minP);
 
         const barWidthClass = slice.length > 100 ? 'w-3.5' : slice.length > 45 ? 'w-6' : 'w-9';
         let prevMonth = -1;
 
         slice.forEach((item) => {
-          // Month separator badge
           if (item.day.month !== prevMonth) {
             if (prevMonth !== -1) {
               const sep = document.createElement('div');
@@ -1756,9 +1851,10 @@
             prevMonth = item.day.month;
           }
 
-          const pctHeight = 20 + Math.round(((item.price - minP) / span) * 76);
+          const hasVal = item.price !== null && item.price > 0;
+          const pctHeight = hasVal ? (22 + Math.round(((item.price - minP) / span) * 74)) : 16;
           const isSelected = item.day.idx === state.selectedDayIdx;
-          const isCheap = item.price <= top15Threshold;
+          const isCheap = hasVal && item.price <= top15Threshold;
 
           const col = document.createElement('button');
           col.type = 'button';
@@ -1769,7 +1865,9 @@
             ? 'bg-brand-600 shadow-glow'
             : isCheap
               ? 'bg-emerald-500/85 group-hover:bg-emerald-500'
-              : 'bg-slate-200 dark:bg-slate-800 group-hover:bg-brand-400 dark:group-hover:bg-brand-500';
+              : hasVal
+                ? 'bg-slate-300 dark:bg-slate-700 group-hover:bg-brand-400 dark:group-hover:bg-brand-500'
+                : 'bg-slate-200/70 dark:bg-slate-800/70 group-hover:bg-brand-400/70';
 
           col.innerHTML = `
             <div class="w-full flex-1 flex items-end">
@@ -1787,11 +1885,10 @@
             tooltip.style.top = '48px';
             tooltip.classList.remove('opacity-0');
             const nights = item.bestDuration;
-            const bounds = getDurationRangeBounds();
             $('ttDate').textContent = `${WEEKDAYS_SHORT[item.day.dow]}, ${formatShortDate(item.day.date, true)}`;
-            $('ttPrice').textContent = formatPrice(item.price);
-            $('ttMeta').innerHTML = nights > 0
-              ? `Возврат: ${formatShortDate(addDays(item.day.date, nights))} (${pluralNights(nights)}${bounds.min !== bounds.max ? ` · лучшая из ${bounds.min}–${bounds.max}` : ''})`
+            $('ttPrice').textContent = hasVal ? formatPrice(item.price) : (state.proxyUrl ? 'Нет кэш-цены (клик для поиска)' : 'Кликните для выбора даты');
+            $('ttMeta').textContent = nights > 0
+              ? `Возврат: ${formatShortDate(addDays(item.day.date, nights))} (${pluralNights(nights)})`
               : `В одну сторону · ${getRouteDisplayString()}`;
           });
 
@@ -1801,10 +1898,11 @@
 
           col.addEventListener('click', () => {
             state.selectedDayIdx = item.day.idx;
-            generateFlightsForSelectedDay();
             renderSpotlight();
             renderBarChart();
-            renderFlights();
+            renderCalendar();
+            renderMatrix();
+            fetchLiveFlights();
           });
 
           track.appendChild(col);
@@ -1829,7 +1927,6 @@
         $('calPrevMonthBtn').disabled = state.calViewMonthOffset <= 0;
         $('calNextMonthBtn').disabled = state.calViewMonthOffset >= maxOffset;
 
-        // Mode toggle styling
         document.querySelectorAll('.cal-mode-btn').forEach((btn) => {
           const act = btn.dataset.calMode === state.calClickMode;
           btn.className = act
@@ -1838,10 +1935,9 @@
         });
         $('calRangeHint').classList.toggle('hidden', state.calClickMode !== 'range');
 
-        const slicePrices = getRangeSlice().map((s) => s.price).sort((a, b) => a - b);
-        const top15 = slicePrices[Math.max(0, Math.floor(slicePrices.length * 0.15))] || Infinity;
+        const slicePrices = getRangeSlice().map((s) => s.price).filter((p) => p !== null && p > 0).sort((a, b) => a - b);
+        const top15 = slicePrices.length ? slicePrices[Math.max(0, Math.floor(slicePrices.length * 0.15))] : -1;
 
-        // Intermediate multi-city dates using optimal duration for selected day
         const midFlightIdxs = new Set();
         const nights = getSelectedDayDuration(state.selectedDayIdx);
         if (state.tripType === 'multicity') {
@@ -1899,9 +1995,10 @@
             }
 
             const price = state.dayPrices[dayObj.idx];
+            const hasVal = price !== null && price > 0;
             const isSelected = dayObj.idx === state.selectedDayIdx;
             const isMid = midFlightIdxs.has(dayObj.idx);
-            const isCheap = price <= top15 && dayObj.idx >= state.rangeStartIdx && dayObj.idx <= state.rangeEndIdx;
+            const isCheap = hasVal && price <= top15 && dayObj.idx >= state.rangeStartIdx && dayObj.idx <= state.rangeEndIdx;
             const inRange = dayObj.idx >= rangeS && dayObj.idx <= rangeE;
             const isRangeEdge = state.calClickMode === 'range' && (dayObj.idx === rangeS || dayObj.idx === rangeE);
 
@@ -1924,7 +2021,7 @@
 
             cell.innerHTML = `
               <span class="text-xs font-bold leading-none">${dNum}</span>
-              <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none truncate max-w-full ${isSelected || isRangeEdge ? 'text-blue-100' : isCheap ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${formatPrice(price, true)}</span>
+              <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none truncate max-w-full ${isSelected || isRangeEdge ? 'text-blue-100' : isCheap ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${hasVal ? formatPrice(price, true) : '·'}</span>
             `;
 
             cell.addEventListener('mouseenter', () => {
@@ -1946,19 +2043,17 @@
                   state.calDraftStartIdx = null;
                   state.calHoverIdx = null;
                   state.calClickMode = 'date';
-                  selectBestInRange();
-                  renderAllViews();
+                  runScan(true);
                 }
               } else {
                 state.selectedDayIdx = dayObj.idx;
                 if (dayObj.idx < state.rangeStartIdx) state.rangeStartIdx = dayObj.idx;
                 if (dayObj.idx > state.rangeEndIdx) state.rangeEndIdx = dayObj.idx;
-                generateFlightsForSelectedDay();
                 renderSpotlight();
                 renderBarChart();
                 renderCalendar();
                 renderMatrix();
-                renderFlights();
+                fetchLiveFlights();
               }
             });
 
@@ -1981,83 +2076,37 @@
         const rowDays = [];
         for (let i = startIdx; i <= endIdx; i++) rowDays.push(ALL_DAYS[i]);
 
-        if (state.tripType === 'oneway') {
-          const grid = document.createElement('div');
-          grid.className = 'grid grid-cols-7 gap-2';
-          const prices = rowDays.map((d) => state.dayPrices[d.idx]);
-          const minP = Math.min(...prices);
-
-          rowDays.forEach((d) => {
-            const p = state.dayPrices[d.idx];
-            const isSel = d.idx === state.selectedDayIdx;
-            const isBest = p === minP;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = [
-              'p-3 rounded-2xl border text-center transition-all tabular-nums',
-              isSel
-                ? 'bg-brand-600 text-white border-brand-600 shadow-glow'
-                : isBest
-                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-brand-400'
-            ].join(' ');
-            btn.innerHTML = `
-              <div class="text-[11px] font-semibold opacity-75">${WEEKDAYS_SHORT[d.dow]}</div>
-              <div class="text-xs font-bold mt-0.5">${formatShortDate(d.date)}</div>
-              <div class="font-display font-extrabold text-sm mt-2">${formatPrice(p, true)}</div>
-            `;
-            btn.addEventListener('click', () => {
-              state.selectedDayIdx = d.idx;
-              generateFlightsForSelectedDay();
-              renderSpotlight();
-              renderBarChart();
-              renderCalendar();
-              renderMatrix();
-              renderFlights();
-            });
-            grid.appendChild(btn);
-          });
-          container.appendChild(grid);
-          return;
-        }
-
-        // Build duration columns (up to 7 columns around optimal range)
         const durs = [];
-        const minDur = bounds.min;
-        const maxDur = bounds.max;
-        if (maxDur - minDur <= 6) {
-          for (let d = minDur; d <= maxDur; d++) durs.push(d);
+        if (state.tripType === 'oneway') {
+          durs.push(0);
         } else {
-          const step = (maxDur - minDur) / 6;
-          for (let k = 0; k < 7; k++) {
-            const val = Math.round(minDur + step * k);
-            if (!durs.includes(val)) durs.push(val);
+          const minDur = bounds.min;
+          const maxDur = bounds.max;
+          if (maxDur - minDur <= 6) {
+            for (let d = minDur; d <= maxDur; d++) durs.push(d);
+          } else {
+            const step = (maxDur - minDur) / 6;
+            for (let k = 0; k < 7; k++) {
+              const val = Math.round(minDur + step * k);
+              if (!durs.includes(val)) durs.push(val);
+            }
+          }
+          if (durs.length === 1) {
+            const base = durs[0];
+            for (let d = Math.max(2, base - 2); d <= Math.min(30, base + 2); d++) {
+              if (!durs.includes(d)) durs.push(d);
+            }
+            durs.sort((a, b) => a - b);
           }
         }
-        if (durs.length === 1) {
-          const base = durs[0];
-          const expanded = [];
-          for (let d = Math.max(2, base - 2); d <= Math.min(30, base + 2); d++) expanded.push(d);
-          durs.splice(0, durs.length, ...expanded);
-        }
-
-        const cells = [];
-        let minP = Infinity;
-        rowDays.forEach((dayObj) => {
-          durs.forEach((dur) => {
-            const p = computePriceForDay(dayObj, dur);
-            if (p < minP) minP = p;
-            cells.push({ dayIdx: dayObj.idx, dur, p });
-          });
-        });
 
         const table = document.createElement('div');
         table.className = 'w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800';
 
         const header = document.createElement('div');
         header.className = 'grid bg-slate-100/90 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400';
-        header.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(70px, 1fr))`;
-        header.innerHTML = `<div class="px-3 py-2.5">Вылет \\ Ночи</div>` + durs.map((d) => `<div class="px-2 py-2.5 text-center tabular-nums">${pluralNights(d)}</div>`).join('');
+        header.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(78px, 1fr))`;
+        header.innerHTML = `<div class="px-3 py-2.5">Вылет \\ Ночи</div>` + durs.map((d) => `<div class="px-2 py-2.5 text-center tabular-nums">${d === 0 ? 'В 1 сторону' : pluralNights(d)}</div>`).join('');
         table.appendChild(header);
 
         const selDur = getSelectedDayDuration(state.selectedDayIdx);
@@ -2065,7 +2114,7 @@
         rowDays.forEach((dayObj) => {
           const row = document.createElement('div');
           row.className = 'grid border-b last:border-b-0 border-slate-200/70 dark:border-slate-800/80';
-          row.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(70px, 1fr))`;
+          row.style.gridTemplateColumns = `118px repeat(${durs.length}, minmax(78px, 1fr))`;
 
           const lbl = document.createElement('div');
           lbl.className = `px-3 py-2.5 text-xs font-semibold flex items-center gap-1.5 bg-slate-50/70 dark:bg-slate-950/40 ${dayObj.idx === state.selectedDayIdx ? 'text-brand-600 dark:text-blue-400 font-bold' : 'text-slate-700 dark:text-slate-300'}`;
@@ -2073,30 +2122,26 @@
           row.appendChild(lbl);
 
           durs.forEach((dur) => {
-            const p = computePriceForDay(dayObj, dur);
-            const isBest = p === minP;
             const isSel = dayObj.idx === state.selectedDayIdx && dur === selDur;
+            const knownPrice = (dur === getSelectedDayDuration(dayObj.idx)) ? state.dayPrices[dayObj.idx] : null;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = [
               'px-2 py-2.5 text-xs font-bold tabular-nums text-center border-l border-slate-200/60 dark:border-slate-800/70 transition-all',
               isSel
                 ? 'bg-brand-600 text-white shadow-inner'
-                : isBest
-                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-brand-50/60 dark:hover:bg-slate-800'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-brand-50/60 dark:hover:bg-slate-800'
             ].join(' ');
-            btn.textContent = formatPrice(p, true);
+            btn.textContent = knownPrice ? formatPrice(knownPrice, true) : (dur === 0 ? 'Выбрать' : `${formatShortDate(addDays(dayObj.date, dur))}`);
+            btn.title = 'Выбрать эту комбинацию дат и проверить реальные рейсы';
             btn.addEventListener('click', () => {
               state.selectedDayIdx = dayObj.idx;
               state.dayBestDurations[dayObj.idx] = dur;
-              state.dayPrices[dayObj.idx] = p;
-              generateFlightsForSelectedDay();
               renderSpotlight();
               renderBarChart();
               renderCalendar();
               renderMatrix();
-              renderFlights();
+              fetchLiveFlights();
             });
             row.appendChild(btn);
           });
@@ -2108,20 +2153,26 @@
       }
 
       /* ------------------------------------------------------------------
-       * 7. RENDERING: FLIGHT RESULTS & BOARDING PASS DRAWER
+       * 7. RENDERING: REAL FLIGHT RESULTS & MULTI-SOURCE LAUNCHER
        * ------------------------------------------------------------------ */
       function updateFilterPillsUI() {
         const all = state.currentFlights || [];
         const counts = {
           all: all.length,
-          direct: all.filter((f) => f.isDirect).length,
-          baggage: all.filter((f) => f.hasBaggage).length,
-          night: all.filter((f) => f.isNight).length
+          direct: all.filter((f) => Number(f.stops) === 0).length,
+          baggage: all.filter((f) => f.sourceKey === 'google_flights' || f.sourceKey === 'aviasales').length,
+          night: all.filter((f) => {
+            const t = String(f.legs?.[0]?.departureTime || '');
+            const m = t.match(/(\d{2}):\d{2}/);
+            if (!m) return false;
+            const h = Number(m[1]);
+            return h >= 21 || h <= 5;
+          }).length
         };
         const labels = {
           all: 'Все',
           direct: 'Без пересадок',
-          baggage: 'С багажом',
+          baggage: 'Все источники',
           night: 'Ночные'
         };
 
@@ -2135,239 +2186,317 @@
         });
       }
 
+      function renderMultiSourceCard(legs, headline, subline) {
+        const aviasalesUrl = buildAviasalesUrl(legs);
+        const googleUrl = buildGoogleFlightsUrl(legs);
+        const tripUrl = buildTripComUrl(legs);
+
+        const legsSummaryHtml = legs.map((leg, idx) => {
+          const fromC = getCity(leg.from);
+          const toC = getCity(leg.to);
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-xs">
+              <div class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                <span class="px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 tabular-nums">${idx + 1}</span>
+                <span>${escapeHtml(fromC.name)} (${escapeHtml(leg.from)}) → ${escapeHtml(toC.name)} (${escapeHtml(leg.to)})</span>
+                <span class="text-slate-400">·</span>
+                <span class="tabular-nums text-slate-600 dark:text-slate-300">${formatShortDate(leg.date, true)}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <a href="${buildSingleLegAviasalesUrl(leg)}" target="_blank" rel="noopener noreferrer" class="text-brand-600 dark:text-blue-400 hover:underline font-semibold">Aviasales ↗</a>
+                <a href="${buildSingleLegTripUrl(leg)}" target="_blank" rel="noopener noreferrer" class="text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-blue-400 hover:underline font-semibold">Trip.com ↗</a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-soft';
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">${escapeHtml(headline)}</div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(subline)}</p>
+            </div>
+            ${!state.proxyUrl ? `
+              <button type="button" id="inlineConnectApiBtn" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold text-xs sm:text-sm transition-all shadow-soft">
+                Подключить живые цены (API)
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="space-y-2">${legsSummaryHtml}</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <a href="${aviasalesUrl}" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-display font-semibold text-xs sm:text-sm shadow-glow transition-all flex items-center justify-center gap-2">
+              <span>Открыть на Aviasales</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </a>
+            <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-display font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+              <span>Открыть в Google Flights</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </a>
+            <a href="${tripUrl}" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 font-display font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+              <span>Открыть на Trip.com</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </a>
+          </div>
+        `;
+
+        const connectBtn = card.querySelector('#inlineConnectApiBtn');
+        if (connectBtn) connectBtn.addEventListener('click', openApiModal);
+        return card;
+      }
+
       function renderFlights() {
         updateFilterPillsUI();
         const container = $('flightsList');
         container.innerHTML = '';
 
-        let list = [...(state.currentFlights || [])];
-        if (state.filter === 'direct') list = list.filter((f) => f.isDirect);
-        else if (state.filter === 'baggage') list = list.filter((f) => f.hasBaggage);
-        else if (state.filter === 'night') list = list.filter((f) => f.isNight);
-
-        if (state.sort === 'cheapest') {
-          list.sort((a, b) => a.price - b.price);
-        } else if (state.sort === 'fastest') {
-          list.sort((a, b) => a.totalFlightMinutes - b.totalFlightMinutes);
-        } else if (state.sort === 'optimal') {
-          list.sort((a, b) => (a.price * 0.001 + a.totalFlightMinutes * 0.5) - (b.price * 0.001 + b.totalFlightMinutes * 0.5));
-        }
-
         const selDay = ALL_DAYS[state.selectedDayIdx] || ALL_DAYS[0];
-        const firstFlight = state.currentFlights[0];
-        const summaryTripUrl = firstFlight ? buildTripComUrl(firstFlight) : 'https://www.trip.com/flights/';
+        const legs = buildSelectedItineraryLegs();
+        const aviasalesUrl = buildAviasalesUrl(legs);
+        const googleUrl = buildGoogleFlightsUrl(legs);
+        const tripUrl = buildTripComUrl(legs);
 
-        // Top context bar for selected day
+        // Top context bar with direct multi-source links
         const topInfo = document.createElement('div');
-        topInfo.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800';
+        topInfo.className = 'flex flex-col md:flex-row md:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800';
         topInfo.innerHTML = `
           <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-            <span class="font-display font-bold text-slate-900 dark:text-white">${getRouteDisplayString()}</span>
+            <span class="font-display font-bold text-slate-900 dark:text-white">${escapeHtml(getRouteDisplayString())}</span>
             <span class="text-slate-400">·</span>
-            <span class="text-slate-600 dark:text-slate-300 tabular-nums">Вылет ${formatShortDate(selDay.date, true)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-600/20 text-brand-600 dark:text-blue-400 text-[11px] font-bold tabular-nums">Найдено: ${list.length}</span>
+            <span class="text-slate-600 dark:text-slate-300 tabular-nums">Старт ${formatShortDate(selDay.date, true)}</span>
+            ${state.flightsSources.length ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">${escapeHtml(state.flightsSources.join(' + '))}</span>` : ''}
           </div>
-          <a href="${summaryTripUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600/10 hover:bg-brand-600 text-brand-600 dark:text-blue-400 hover:text-white text-xs font-semibold transition-all shrink-0">
-            <span>Все билеты на эту дату на Trip.com</span>
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-          </a>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <a href="${aviasalesUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-brand-600/10 hover:bg-brand-600 text-brand-600 dark:text-blue-400 hover:text-white text-xs font-semibold transition-all">Aviasales ↗</a>
+            <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all">Google Flights ↗</a>
+            <a href="${tripUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all">Trip.com ↗</a>
+          </div>
         `;
         container.appendChild(topInfo);
 
-        if (!list.length) {
-          const empty = document.createElement('div');
-          empty.className = 'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2';
-          empty.innerHTML = `
-            <div class="font-display font-bold text-base text-slate-900 dark:text-white">По выбранному фильтру рейсов нет</div>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Попробуйте сбросить фильтр или выбрать другую дату на графике.</p>
-            <button type="button" id="resetFilterInlineBtn" class="mt-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-colors">Показать все рейсы</button>
+        if (!state.proxyUrl) {
+          container.appendChild(
+            renderMultiSourceCard(
+              legs,
+              'Проверка реальных билетов по выбранному маршруту',
+              'Мы полностью отключили выдуманные демо-цены. Откройте точный поиск на Aviasales, Google Flights или Trip.com в 1 клик — или подключите бесплатный API-прокси, чтобы загружать актуальные цены и пересадки прямо сюда.'
+            )
+          );
+          return;
+        }
+
+        if (state.loadingFlights) {
+          const skel = document.createElement('div');
+          skel.className = 'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-3';
+          skel.innerHTML = `
+            <div class="h-4 w-48 rounded-lg skeleton"></div>
+            <div class="h-14 w-full rounded-xl skeleton"></div>
+            <div class="h-14 w-full rounded-xl skeleton"></div>
           `;
-          container.appendChild(empty);
-          const resetBtn = empty.querySelector('#resetFilterInlineBtn');
-          if (resetBtn) {
-            resetBtn.addEventListener('click', () => {
-              state.filter = 'all';
-              renderFlights();
-            });
-          }
+          container.appendChild(skel);
+          return;
+        }
+
+        if (state.lastApiError && !state.currentFlights.length) {
+          container.appendChild(
+            renderMultiSourceCard(
+              legs,
+              'Не удалось получить ответ от API-прокси',
+              `Ошибка: ${state.lastApiError}. Вы всё равно можете открыть реальный поиск на Aviasales, Google Flights или Trip.com по кнопкам ниже.`
+            )
+          );
+          return;
+        }
+
+        let list = [...(state.currentFlights || [])];
+        if (state.filter === 'direct') list = list.filter((f) => Number(f.stops) === 0);
+        else if (state.filter === 'night') {
+          list = list.filter((f) => {
+            const t = String(f.legs?.[0]?.departureTime || '');
+            const m = t.match(/(\d{2}):\d{2}/);
+            if (!m) return false;
+            const h = Number(m[1]);
+            return h >= 21 || h <= 5;
+          });
+        }
+
+        if (state.sort === 'cheapest') {
+          list.sort((a, b) => (a.price || 0) - (b.price || 0));
+        } else if (state.sort === 'fastest') {
+          list.sort((a, b) => (a.totalDurationMin || 99999) - (b.totalDurationMin || 99999));
+        } else if (state.sort === 'optimal') {
+          list.sort((a, b) => ((a.price || 0) * 0.001 + (a.totalDurationMin || 0) * 0.5) - ((b.price || 0) * 0.001 + (b.totalDurationMin || 0) * 0.5));
+        }
+
+        if (!list.length) {
+          container.appendChild(
+            renderMultiSourceCard(
+              legs,
+              'На выбранные даты реальных рейсов в API не найдено',
+              'Если единого билета на эти даты нет, попробуйте проверить раздельные плечи или открыть живой поиск напрямую на Aviasales, Google Flights или Trip.com.'
+            )
+          );
           return;
         }
 
         list.forEach((flight, idx) => {
-          const tripUrl = buildTripComUrl(flight);
+          const primaryBookUrl = safeHttpsUrl(flight.bookingUrl, aviasalesUrl);
           const card = document.createElement('article');
           card.className = 'animate-card bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 hover:border-brand-400/70 dark:hover:border-brand-500/60 shadow-soft hover:shadow-elevated transition-all overflow-hidden';
-          card.style.animationDelay = `${idx * 45}ms`;
+          card.style.animationDelay = `${idx * 40}ms`;
 
-          const legsHtml = flight.legs.map((leg, legIdx) => {
-            const fromCity = getCity(leg.from);
-            const toCity = getCity(leg.to);
-            const nextLeg = flight.legs[legIdx + 1];
-            const isOpenJawGap = nextLeg && leg.to !== nextLeg.from;
-
-            const stopHtml = leg.stops === 0
-              ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Прямой</span>`
-              : `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>1 пересадка · ${leg.stopHubName} (${leg.stopHub}), ${leg.stopDurText}</span>`;
-
-            const stayConnector = nextLeg ? `
-              <div class="my-2.5 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-dashed border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-                <span class="w-1.5 h-1.5 rounded-full ${isOpenJawGap ? 'bg-amber-400' : 'bg-brand-500'} shrink-0"></span>
-                <span>${isOpenJawGap
-                  ? `Наземный участок: ${toCity.name} (${leg.to}) ··· ${getCity(nextLeg.from).name} (${nextLeg.from}) · ${pluralNights(leg.stayAfter)}`
-                  : `Остановка в г. ${toCity.name} · ${pluralNights(leg.stayAfter)}`}</span>
-              </div>
-            ` : '';
+          const flightLegs = Array.isArray(flight.legs) ? flight.legs : [];
+          const legsHtml = flightLegs.map((leg, legIdx) => {
+            const depStr = escapeHtml(String(leg.departureTime || '').replace('T', ' ').slice(0, 16));
+            const arrStr = escapeHtml(String(leg.arrivalTime || '').replace('T', ' ').slice(0, 16));
+            const transfers = leg.transfers !== undefined ? Number(leg.transfers) : (flight.stops || 0);
+            const stopBadge = transfers === 0
+              ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Прямой</span>`
+              : `<span class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Пересадок: ${transfers}</span>`;
 
             return `
               <div class="${legIdx > 0 ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800/80' : ''}">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                   <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">Рейс ${legIdx + 1}</span>
-                    <span class="tabular-nums">${formatShortDate(leg.date, true)}</span>
-                    <span class="text-slate-400">·</span>
-                    <span class="tabular-nums text-slate-500 dark:text-slate-400">${leg.flightNo}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Сегмент ${legIdx + 1}</span>
+                    ${leg.flightNumber ? `<span class="tabular-nums">${escapeHtml(leg.flightNumber)}</span>` : ''}
+                    ${leg.airline ? `<span>${escapeHtml(leg.airline)}</span>` : ''}
                   </div>
-                  ${stopHtml}
+                  ${stopBadge}
                 </div>
-
-                <div class="grid grid-cols-12 items-center gap-2">
-                  <div class="col-span-4 sm:col-span-3">
-                    <div class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white tabular-nums leading-none">${leg.depTime}</div>
-                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate">${fromCity.name} <span class="text-slate-400 dark:text-slate-500">${leg.from}</span></div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white tabular-nums">${depStr || '—'}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(leg.fromName || leg.from)} (${escapeHtml(leg.from)})</div>
                   </div>
-
-                  <div class="col-span-4 sm:col-span-6 flex flex-col items-center px-1">
-                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums mb-1">${leg.durText}</span>
-                    <div class="w-full flex items-center gap-1">
-                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600 shrink-0"></span>
-                      <div class="flex-1 h-[2px] bg-slate-200 dark:bg-slate-700 relative">
-                        ${leg.stops > 0 ? '<span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-900"></span>' : ''}
-                      </div>
-                      <svg class="w-3.5 h-3.5 text-brand-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-                    </div>
+                  <div class="text-center shrink-0">
+                    <div class="text-[11px] font-semibold text-slate-400 tabular-nums">${formatDurationMin(leg.durationMin)}</div>
+                    <div class="text-xs text-brand-500">──✈──</div>
                   </div>
-
-                  <div class="col-span-4 sm:col-span-3 text-right">
-                    <div class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white tabular-nums leading-none">
-                      ${leg.arrTime}${leg.arrDayPlus > 0 ? `<sup class="text-[10px] font-bold text-amber-500 ml-0.5">+${leg.arrDayPlus}</sup>` : ''}
-                    </div>
-                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate">${toCity.name} <span class="text-slate-400 dark:text-slate-500">${leg.to}</span></div>
+                  <div class="min-w-0 text-right">
+                    <div class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white tabular-nums">${arrStr || escapeHtml(leg.to)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(leg.toName || leg.to)} (${escapeHtml(leg.to)})</div>
                   </div>
                 </div>
               </div>
-              ${stayConnector}
             `;
           }).join('');
 
+          const layoversHtml = Array.isArray(flight.layovers) && flight.layovers.length
+            ? `<div class="pt-2 flex flex-wrap gap-1.5">${flight.layovers.map((lv) => `
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-300 text-[11px] font-semibold">
+                  Пересадка: ${escapeHtml(lv.airportName || lv.airportCode)} (${escapeHtml(lv.airportCode)}) · ${formatDurationMin(lv.durationMin)}${lv.overnight ? ' · ночная' : ''}
+                </span>
+              `).join('')}</div>`
+            : '';
+
           card.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-12">
-              <div class="lg:col-span-8 p-4 sm:p-5 space-y-3.5">
+              <div class="lg:col-span-8 p-4 sm:p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-display font-extrabold text-xs shrink-0 shadow-soft" style="background:${flight.airline.color}">${flight.airline.code}</span>
+                    <span class="w-8 h-8 rounded-xl bg-brand-600 flex items-center justify-center text-white font-display font-extrabold text-xs shrink-0">${escapeHtml((flight.airlineCode || 'FL').slice(0, 2))}</span>
                     <div>
-                      <div class="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight">${flight.airline.name}</div>
-                      <div class="text-[11px] text-slate-400">Рейтинг ★ ${flight.airline.rating}</div>
+                      <div class="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight">${escapeHtml(flight.airlineName || flight.airlineCode || 'Авиакомпания')}</div>
+                      <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Источник: ${escapeHtml(flight.source || 'Live API')}</div>
                     </div>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    ${flight.badge ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${flight.badge === 'Самый дешёвый' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-blue-400'}">${flight.badge}</span>` : ''}
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${flight.hasBaggage ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}">
-                      ${flight.hasBaggage ? '🧳 Багаж 23 кг' : '🎒 Ручная кладь'}
-                    </span>
+                  <div class="flex items-center gap-1.5">
+                    ${idx === 0 ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Самый дешёвый</span>' : ''}
+                    ${flight.totalDurationMin ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">Всего: ${formatDurationMin(flight.totalDurationMin)}</span>` : ''}
                   </div>
                 </div>
-
-                <div class="space-y-1">${legsHtml}</div>
+                <div class="space-y-2">${legsHtml}</div>
+                ${layoversHtml}
               </div>
 
               <div class="lg:col-span-4 p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-950/60 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-slate-800 flex flex-col justify-between gap-4">
                 <div>
-                  <div class="text-[11px] font-medium text-slate-400">Ориентировочная цена</div>
+                  <div class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Актуальная цена (${escapeHtml(flight.source || 'API')})</div>
                   <div class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">${formatPrice(flight.price)}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                    ${flight.legs.length > 1 ? `Весь маршрут (${flight.legs.length} перелёта)` : 'За 1 пассажира, эконом'}
-                  </div>
                 </div>
-
-                <div class="flex flex-col sm:flex-row lg:flex-col gap-2">
-                  <a href="${tripUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-semibold text-xs sm:text-sm shadow-glow transition-all flex items-center justify-center gap-1.5">
-                    <span>Открыть на Trip.com</span>
+                <div class="flex flex-col gap-2">
+                  <a href="${primaryBookUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-display font-semibold text-xs sm:text-sm shadow-glow transition-all flex items-center justify-center gap-1.5">
+                    <span>Открыть билет</span>
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
                   </a>
-                  <button type="button" data-open-drawer="${flight.id}" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
-                    <span>Детали и пересадки</span>
+                  <button type="button" data-open-drawer="${escapeHtml(flight.id)}" class="w-full py-2 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all">
+                    Детали и другие сайты
                   </button>
                 </div>
               </div>
             </div>
           `;
 
-          const detailBtn = card.querySelector(`[data-open-drawer="${flight.id}"]`);
-          if (detailBtn) {
-            detailBtn.addEventListener('click', () => openDrawer(flight));
-          }
-
+          const detailBtn = card.querySelector(`[data-open-drawer="${CSS.escape(flight.id)}"]`);
+          if (detailBtn) detailBtn.addEventListener('click', () => openDrawer(flight));
           container.appendChild(card);
         });
       }
 
       function openDrawer(flight) {
         if (!flight) return;
+        const routeLegs = buildSelectedItineraryLegs();
+        const aviasalesUrl = buildAviasalesUrl(routeLegs);
+        const googleUrl = buildGoogleFlightsUrl(routeLegs);
+        const tripUrl = buildTripComUrl(routeLegs);
+
         $('drawerTitle').textContent = getRouteDisplayString();
         $('drawerTotalPrice').textContent = formatPrice(flight.price);
-        $('drawerBookLink').href = buildTripComUrl(flight);
+        $('drawerBookLink').href = safeHttpsUrl(flight.bookingUrl, aviasalesUrl);
+        const lbl = $('drawerBookLinkLabel');
+        if (lbl) lbl.textContent = `Открыть (${flight.source || 'Aviasales'})`;
 
         const body = $('drawerBody');
         body.innerHTML = `
-          <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
-            <div class="flex items-center gap-3">
-              <span class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-display font-extrabold text-sm shadow-soft" style="background:${flight.airline.color}">${flight.airline.code}</span>
-              <div>
-                <div class="font-display font-bold text-sm text-slate-900 dark:text-white">${flight.airline.name}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-400">${flight.hasBaggage ? 'Багаж 23 кг + ручная кладь 8 кг' : 'Только ручная кладь 8 кг'}</div>
-              </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <div class="font-display font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(flight.airlineName || flight.airlineCode)}</div>
+              <div class="text-xs text-emerald-600 dark:text-emerald-400">Источник: ${escapeHtml(flight.source || 'API')}</div>
             </div>
-            <span class="text-xs font-bold text-amber-500">★ ${flight.airline.rating}</span>
+            <span class="text-xs font-bold text-slate-400 tabular-nums">${formatDurationMin(flight.totalDurationMin)}</span>
           </div>
 
           <div class="space-y-3">
-            ${flight.legs.map((leg, i) => {
-              const fromC = getCity(leg.from);
-              const toC = getCity(leg.to);
-              const legUrl = buildSingleLegTripUrl(leg);
-              return `
-                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3 bg-white dark:bg-slate-900">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-brand-600 dark:text-blue-400">Перелёт ${i + 1} · ${formatShortDate(leg.date, true)}</span>
-                    <span class="text-xs font-semibold text-slate-400 tabular-nums">${leg.flightNo} · ${leg.durText}</span>
-                  </div>
-
-                  <div class="flex items-center justify-between gap-3">
-                    <div>
-                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums">${leg.depTime}</div>
-                      <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">${fromC.flag} ${fromC.name} (${leg.from})</div>
-                    </div>
-                    <div class="text-slate-400 text-xs font-bold">→</div>
-                    <div class="text-right">
-                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums">${leg.arrTime}${leg.arrDayPlus > 0 ? `<sup class="text-[10px] text-amber-500 ml-0.5">+${leg.arrDayPlus}</sup>` : ''}</div>
-                      <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">${toC.flag} ${toC.name} (${leg.to})</div>
-                    </div>
-                  </div>
-
-                  <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
-                    ${leg.stops === 0
-                      ? `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ Прямой перелёт без пересадок</span>`
-                      : `<span class="text-amber-600 dark:text-amber-400 font-semibold">Пересадка в г. ${leg.stopHubName} (${leg.stopHub}) · ${leg.stopDurText}</span>`}
-                    <a href="${legUrl}" target="_blank" rel="noopener noreferrer" class="text-brand-600 dark:text-blue-400 hover:underline font-semibold shrink-0">Сегмент на Trip.com ↗</a>
-                  </div>
+            ${(flight.legs || []).map((leg, i) => `
+              <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2 bg-white dark:bg-slate-900 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-brand-600 dark:text-blue-400">Сегмент ${i + 1}</span>
+                  <span class="text-slate-400 tabular-nums">${escapeHtml(leg.flightNumber || '')} · ${formatDurationMin(leg.durationMin)}</span>
                 </div>
-              `;
-            }).join('')}
+                <div class="font-semibold text-slate-800 dark:text-slate-100">
+                  ${escapeHtml(leg.fromName || leg.from)} (${escapeHtml(leg.from)}) → ${escapeHtml(leg.toName || leg.to)} (${escapeHtml(leg.to)})
+                </div>
+                <div class="text-slate-500 dark:text-slate-400 tabular-nums">
+                  Вылет: ${escapeHtml(String(leg.departureTime || '—').replace('T', ' ').slice(0, 16))}
+                  ${leg.arrivalTime ? ` · Прилёт: ${escapeHtml(String(leg.arrivalTime).replace('T', ' ').slice(0, 16))}` : ''}
+                </div>
+                ${leg.bookingUrl ? `<a href="${safeHttpsUrl(leg.bookingUrl, aviasalesUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-brand-600 dark:text-blue-400 hover:underline font-semibold pt-1">Открыть этот сегмент ↗</a>` : ''}
+              </div>
+            `).join('')}
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-brand-50/70 dark:bg-brand-600/10 border border-brand-200/70 dark:border-brand-500/30 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Кнопка <strong>«Перейти на Trip.com»</strong> откроет поиск с уже заполненными городами и датами вашего маршрута, чтобы вы могли выбрать конкретный тариф и оформить билет.
+          ${Array.isArray(flight.layovers) && flight.layovers.length ? `
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-500 dark:text-slate-400">Пересадки</div>
+              ${flight.layovers.map((lv) => `
+                <div class="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-300 text-xs font-semibold">
+                  ${escapeHtml(lv.airportName || lv.airportCode)} (${escapeHtml(lv.airportCode)}) — ${formatDurationMin(lv.durationMin)}${lv.overnight ? ' (ночная)' : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="text-xs font-bold text-slate-500 dark:text-slate-400">Сравнить этот же маршрут на других площадках</div>
+            <div class="grid grid-cols-3 gap-2">
+              <a href="${aviasalesUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-brand-600 hover:text-white transition-colors">Aviasales ↗</a>
+              <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-brand-600 hover:text-white transition-colors">Google ↗</a>
+              <a href="${tripUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-brand-600 hover:text-white transition-colors">Trip.com ↗</a>
+            </div>
           </div>
         `;
 
@@ -2378,6 +2507,20 @@
       function closeDrawer() {
         $('drawerBackdrop').classList.remove('open');
         $('drawerPanel').classList.remove('open');
+      }
+
+      function openApiModal() {
+        $('apiProxyInput').value = state.proxyUrl || '';
+        $('apiTestResult').textContent = state.proxyUrl
+          ? `Текущий прокси: ${state.proxyUrl}`
+          : 'Прокси не подключён — сайт работает в режиме прямых ссылок без выдуманных цен.';
+        $('apiModalBackdrop').classList.add('open');
+        $('apiModal').classList.add('open');
+      }
+
+      function closeApiModal() {
+        $('apiModalBackdrop').classList.remove('open');
+        $('apiModal').classList.remove('open');
       }
 
       /* ------------------------------------------------------------------
@@ -2645,11 +2788,18 @@
       function selectBestInRange() {
         const slice = getRangeSlice();
         if (!slice.length) return;
-        let best = slice[0];
-        slice.forEach((s) => {
-          if (s.price < best.price) best = s;
-        });
-        state.selectedDayIdx = best.day.idx;
+        const priced = slice.filter((s) => s.price !== null && s.price > 0);
+        if (priced.length) {
+          let best = priced[0];
+          priced.forEach((s) => {
+            if (s.price < best.price) best = s;
+          });
+          state.selectedDayIdx = best.day.idx;
+          return;
+        }
+        if (state.selectedDayIdx < state.rangeStartIdx || state.selectedDayIdx > state.rangeEndIdx) {
+          state.selectedDayIdx = slice[0].day.idx;
+        }
       }
 
       function renderAllViews() {
@@ -2660,41 +2810,87 @@
         renderCalendar();
         renderMatrix();
         updateFilterPillsUI();
-        generateFlightsForSelectedDay();
         renderFlights();
+        updateApiStatusPill();
         requestAnimationFrame(updateExplorerTabIndicator);
       }
 
-      function runScan(withAnimation = true) {
+      async function runScan(withAnimation = true) {
         const bar = $('scanProgressBar');
-        const status = $('syncStatusText');
+        if (withAnimation) bar.classList.remove('hidden');
 
-        if (withAnimation) {
-          bar.classList.remove('hidden');
-          if (status) status.textContent = 'Сканируем тарифы Trip.com…';
-        }
+        renderAllViews();
 
-        const finish = () => {
-          computeAllPrices();
+        if (state.proxyUrl) {
+          await fetchLiveCalendar();
           selectBestInRange();
           renderAllViews();
-          bar.classList.add('hidden');
-          if (status) status.textContent = 'Синхронизация тарифов Trip.com • Live';
-          const now = new Date();
-          $('scanTimestamp').textContent = `Обновлено в ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        };
-
-        if (withAnimation) {
-          setTimeout(finish, 360);
+          await fetchLiveFlights();
         } else {
-          finish();
+          selectBestInRange();
+          renderAllViews();
         }
+
+        bar.classList.add('hidden');
+        const now = new Date();
+        $('scanTimestamp').textContent = state.proxyUrl
+          ? `Обновлено в ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+          : 'Режим прямого поиска (без выдуманных цен)';
       }
 
       /* ------------------------------------------------------------------
        * 11. EVENT BINDINGS & INIT
        * ------------------------------------------------------------------ */
       function bindEvents() {
+        // Live API settings modal
+        $('apiSettingsBtn').addEventListener('click', openApiModal);
+        $('closeApiModalBtn').addEventListener('click', closeApiModal);
+        $('apiModalBackdrop').addEventListener('click', closeApiModal);
+
+        $('saveApiProxyBtn').addEventListener('click', async () => {
+          const raw = ($('apiProxyInput').value || '').trim().replace(/\/+$/, '');
+          const statusEl = $('apiTestResult');
+          if (!raw || !isValidProxyUrl(raw)) {
+            statusEl.textContent = 'Введите корректный HTTPS URL (например, https://aerotrip-api-proxy.name.workers.dev).';
+            statusEl.className = 'text-xs text-rose-500 min-h-[18px]';
+            return;
+          }
+          statusEl.textContent = 'Проверяем соединение с прокси…';
+          statusEl.className = 'text-xs text-brand-500 min-h-[18px]';
+          try {
+            const health = await checkProxyHealth(raw);
+            state.proxyUrl = raw;
+            state.providers = health.providers || { travelpayouts: false, serpapi: false };
+            state.lastApiError = '';
+            try { localStorage.setItem('aerotrip_proxy_url', raw); } catch (_) {}
+            const active = [
+              state.providers.travelpayouts ? 'Aviasales' : null,
+              state.providers.serpapi ? 'Google Flights' : null
+            ].filter(Boolean);
+            statusEl.textContent = active.length
+              ? `Подключено! Активные источники: ${active.join(', ')}.`
+              : 'Прокси отвечает, но ключи TRAVELPAYOUTS_TOKEN / SERPAPI_KEY ещё не добавлены.';
+            statusEl.className = 'text-xs text-emerald-500 min-h-[18px]';
+            updateApiStatusPill();
+            setTimeout(() => {
+              closeApiModal();
+              runScan(true);
+            }, 550);
+          } catch (err) {
+            statusEl.textContent = `Не удалось подключиться: ${err.message}`;
+            statusEl.className = 'text-xs text-rose-500 min-h-[18px]';
+          }
+        });
+
+        $('clearApiProxyBtn').addEventListener('click', () => {
+          state.proxyUrl = '';
+          state.providers = { travelpayouts: false, serpapi: false };
+          state.lastApiError = '';
+          try { localStorage.removeItem('aerotrip_proxy_url'); } catch (_) {}
+          closeApiModal();
+          runScan(false);
+        });
+
         // Theme toggle
         $('themeToggle').addEventListener('click', () => {
           const html = document.documentElement;
@@ -2710,12 +2906,7 @@
           if (!btn) return;
           state.currency = btn.dataset.currency;
           updateCurrencyUI();
-          renderSpotlight();
-          renderMonthPriceStrip();
-          renderBarChart();
-          renderCalendar();
-          renderMatrix();
-          renderFlights();
+          runScan(Boolean(state.proxyUrl));
         });
 
         // Trip type switcher
@@ -2843,11 +3034,11 @@
           const bestIdx = Number($('spotlightJumpBtn').dataset.bestIdx);
           if (!Number.isNaN(bestIdx)) {
             state.selectedDayIdx = bestIdx;
-            generateFlightsForSelectedDay();
             renderSpotlight();
             renderBarChart();
             renderCalendar();
-            renderFlights();
+            renderMatrix();
+            fetchLiveFlights();
           }
           $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
@@ -2956,6 +3147,7 @@
             closeCityPicker();
             closeRangePicker();
             closeDrawer();
+            closeApiModal();
           }
         });
 
@@ -2977,10 +3169,16 @@
         html.classList.toggle('light', saved !== 'dark');
       }
 
-      function init() {
+      async function init() {
         applySavedTheme();
         updateCurrencyUI();
         bindEvents();
+        if (state.proxyUrl) {
+          try {
+            const h = await checkProxyHealth(state.proxyUrl);
+            state.providers = h.providers || { travelpayouts: false, serpapi: false };
+          } catch (_) {}
+        }
         runScan(false);
       }
 
